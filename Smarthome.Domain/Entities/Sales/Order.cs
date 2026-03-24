@@ -1,0 +1,25 @@
+﻿using Smarthome.Domain.Entities.Common;
+using Smarthome.Domain.Enums;
+
+namespace Smarthome.Domain.Entities.Sales
+{
+    public class Order : BaseEntity
+    {
+        public string OrderNumber { get; set; } = string.Empty;
+        public decimal TotalAmount { get; set; }
+        public OrderStatus Status { get; set; } = OrderStatus.Pending;
+
+
+        public string ReceiverName { get; set; } = string.Empty;
+        public string ReceiverPhone { get; set; } = string.Empty;
+        public string ShippingAddress { get; set; } = string.Empty;
+
+        public int UserId { get; set; }
+
+        public virtual ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
+        public virtual ICollection<OrderStatusHistory> StatusHistories { get; set; } = new List<OrderStatusHistory>();
+
+
+
+    }
+}

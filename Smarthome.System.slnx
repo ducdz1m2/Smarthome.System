@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Smarthome.API/Smarthome.API.csproj" />
+  <Project Path="Smarthome.Application/Smarthome.Application.csproj" />
+  <Project Path="Smarthome.Domain/Smarthome.Domain.csproj" />
+  <Project Path="Smarthome.Infrastucture/Smarthome.Infrastucture.csproj" />
+</Solution>

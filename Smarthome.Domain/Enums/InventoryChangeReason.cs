@@ -1,0 +1,11 @@
+﻿namespace Smarthome.Domain.Enums
+{
+    public enum InventoryChangeReason
+    {
+        Import = 0,      // Nhập kho từ nhà cung cấp
+        Sale = 1,        // Bán hàng (Trừ kho)
+        Return = 2,      // Khách trả hàng (Cộng lại kho)
+        Adjustment = 3,  // Kiểm kê/Điều chỉnh thủ công
+        Damaged = 4      // Hàng hư hỏng
+    }
+}
