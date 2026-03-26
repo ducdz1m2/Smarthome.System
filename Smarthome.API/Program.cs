@@ -8,6 +8,7 @@ using Smarthome.Application.Services.Catalog;
 using Smarthome.Application.Services.Content;
 using Smarthome.Application.Services.Identity;
 using Smarthome.Application.Services.Sales;
+using Smarthome.Application.Services.Promotions;
 using Smarthome.Domain.Entities.Identity;
 using Smarthome.Domain.Interfaces;
 using Smarthome.Infrastucture.Data;
@@ -78,6 +79,8 @@ namespace Smarthome.API
             builder.Services.AddScoped<ICartService, CartService>();
             builder.Services.AddScoped<IOrderService, OrderService>();
             builder.Services.AddScoped<IWishlistService, WishlistService>();
+            builder.Services.AddScoped<IBannerService, BannerService>();
+            builder.Services.AddScoped<ICouponService, CouponService>();
             var app = builder.Build();
 
             var imageFolderPath = Path.Combine("C:", "Smarthome_Media", "Products");
