@@ -1,6 +1,9 @@
-﻿namespace Smarthome.Domain.Entities.Identity
+﻿using Microsoft.AspNetCore.Identity;
+
+namespace Smarthome.Domain.Entities.Identity
 {
-    internal class AppRole
+    public class AppRole : IdentityRole<int>
     {
+        public string? Description { get; set; }
     }
 }

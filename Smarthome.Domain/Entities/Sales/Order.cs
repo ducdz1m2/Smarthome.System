@@ -1,4 +1,5 @@
-﻿using Smarthome.Domain.Entities.Common;
+﻿using System.ComponentModel.DataAnnotations.Schema;
+using Smarthome.Domain.Entities.Common;
 using Smarthome.Domain.Enums;
 
 namespace Smarthome.Domain.Entities.Sales
@@ -6,6 +7,7 @@ namespace Smarthome.Domain.Entities.Sales
     public class Order : BaseEntity
     {
         public string OrderNumber { get; set; } = string.Empty;
+        [Column(TypeName = "decimal(18,2)")]
         public decimal TotalAmount { get; set; }
         public OrderStatus Status { get; set; } = OrderStatus.Pending;
 
