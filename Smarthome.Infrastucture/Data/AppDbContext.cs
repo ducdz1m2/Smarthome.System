@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Smarthome.Domain.Entities.Catalog;
 using Smarthome.Domain.Entities.Identity;
+using Smarthome.Domain.Entities.Sales;
 
 namespace Smarthome.Infrastucture.Data
 {
@@ -10,6 +11,7 @@ namespace Smarthome.Infrastucture.Data
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
         public DbSet<Product> Products { get; set; }
+        public DbSet<CartItem> CartItems { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
