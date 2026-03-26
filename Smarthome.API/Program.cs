@@ -1,18 +1,22 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using Smarthome.Application.Services.Catalog;
+using Smarthome.Application.Services.Identity;
 using Smarthome.Domain.Entities.Identity;
 using Smarthome.Domain.Interfaces;
 using Smarthome.Infrastucture.Data;
 using Smarthome.Infrastucture.Repositories;
+using System.Text;
 
 namespace Smarthome.API
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
 
@@ -45,6 +49,29 @@ namespace Smarthome.API
             })
             .AddEntityFrameworkStores<AppDbContext>()
             .AddDefaultTokenProviders();
+
+            // JWT Authentication
+            var jwt = builder.Configuration.GetSection("JwtSettings");
+            builder.Services.AddAuthentication(options =>
+            {
+                options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+                options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+            })
+            .AddJwtBearer(options =>
+            {
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidateAudience = true,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+                    ValidIssuer = jwt["Issuer"],
+                    ValidAudience = jwt["Audience"],
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["SecretKey"]!))
+                };
+            });
+
+            builder.Services.AddScoped<IAuthService, AuthService>();
             var app = builder.Build();
 
             var imageFolderPath = Path.Combine("C:", "Smarthome_Media", "Products");
@@ -73,7 +100,16 @@ namespace Smarthome.API
 
             app.MapControllers();
 
-
+            // Seed roles
+            using (var scope = app.Services.CreateScope())
+            {
+                var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<AppRole>>();
+                foreach (var role in new[] { "Admin", "Customer" })
+                {
+                    if (!await roleManager.RoleExistsAsync(role))
+                        await roleManager.CreateAsync(new AppRole { Name = role });
+                }
+            }
 
             app.Run();
         }
