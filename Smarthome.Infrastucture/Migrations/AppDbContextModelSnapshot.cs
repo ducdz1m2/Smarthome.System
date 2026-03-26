@@ -481,7 +481,7 @@ namespace Smarthome.Infrastucture.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Wishlist");
+                    b.ToTable("Wishlists");
                 });
 
             modelBuilder.Entity("Smarthome.Domain.Entities.Identity.AppRole", b =>

@@ -5,6 +5,7 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using Smarthome.Application.Services.Catalog;
+using Smarthome.Application.Services.Content;
 using Smarthome.Application.Services.Identity;
 using Smarthome.Application.Services.Sales;
 using Smarthome.Domain.Entities.Identity;
@@ -76,6 +77,7 @@ namespace Smarthome.API
             builder.Services.AddScoped<IAuthService, AuthService>();
             builder.Services.AddScoped<ICartService, CartService>();
             builder.Services.AddScoped<IOrderService, OrderService>();
+            builder.Services.AddScoped<IWishlistService, WishlistService>();
             var app = builder.Build();
 
             var imageFolderPath = Path.Combine("C:", "Smarthome_Media", "Products");
