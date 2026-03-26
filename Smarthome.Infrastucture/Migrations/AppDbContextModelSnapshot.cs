@@ -655,6 +655,10 @@ namespace Smarthome.Infrastucture.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("ReceiverName")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -686,7 +690,7 @@ namespace Smarthome.Infrastucture.Migrations
 
                     b.HasIndex("AppUserId");
 
-                    b.ToTable("Order");
+                    b.ToTable("Orders");
                 });
 
             modelBuilder.Entity("Smarthome.Domain.Entities.Sales.OrderItem", b =>
@@ -727,7 +731,7 @@ namespace Smarthome.Infrastucture.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("OrderItem");
+                    b.ToTable("OrderItems");
                 });
 
             modelBuilder.Entity("Smarthome.Domain.Entities.Sales.OrderStatusHistory", b =>

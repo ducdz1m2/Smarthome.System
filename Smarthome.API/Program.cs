@@ -24,6 +24,7 @@ namespace Smarthome.API
             // Add services to the container.
             builder.Services.AddControllers();
             builder.Services.AddOpenApi();
+            builder.Services.AddHttpContextAccessor();
 
             // CORS - cho phép Angular frontend gọi API
             builder.Services.AddCors(options =>
@@ -74,6 +75,7 @@ namespace Smarthome.API
 
             builder.Services.AddScoped<IAuthService, AuthService>();
             builder.Services.AddScoped<ICartService, CartService>();
+            builder.Services.AddScoped<IOrderService, OrderService>();
             var app = builder.Build();
 
             var imageFolderPath = Path.Combine("C:", "Smarthome_Media", "Products");

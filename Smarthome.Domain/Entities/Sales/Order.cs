@@ -15,6 +15,7 @@ namespace Smarthome.Domain.Entities.Sales
         public string ReceiverName { get; set; } = string.Empty;
         public string ReceiverPhone { get; set; } = string.Empty;
         public string ShippingAddress { get; set; } = string.Empty;
+        public string PaymentMethod { get; set; } = "COD";
 
         public int UserId { get; set; }
 
