@@ -4,6 +4,8 @@ namespace Smarthome.Domain.Specifications
 {
     public interface ISpecification<T>
     {
+        int? Skip { get; }
+        int? Take { get; }
         // Điều kiện lọc (Where) - có thể null nếu lấy tất cả
         Expression<Func<T, bool>>? Criteria { get; }
 

@@ -4,6 +4,8 @@ namespace Smarthome.Domain.Specifications
 {
     public class BaseSpecification<T> : ISpecification<T>
     {
+        public int? Skip { get; private set; }
+        public int? Take { get; private set; }
         // Constructor dùng khi lấy tất cả (không truyền criteria)
         public BaseSpecification()
         {
@@ -40,6 +42,12 @@ namespace Smarthome.Domain.Specifications
         protected void ApplyOrderByDescending(Expression<Func<T, object>> orderByDescExpression)
         {
             OrderByDescending = orderByDescExpression;
+        }
+
+        protected void ApplyPaging(int skip, int take)
+        {
+            Skip = skip;
+            Take = take;
         }
     }
 }

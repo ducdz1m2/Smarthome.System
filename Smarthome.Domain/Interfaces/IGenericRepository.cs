@@ -25,6 +25,9 @@ public interface IGenericRepository<T> where T : class
 
     // Đếm số lượng
     Task<int> CountAsync(Expression<Func<T, bool>> predicate);
+    Task<int> CountAsync(ISpecification<T> spec);
     Task<T?> GetEntityWithSpecAsync(ISpecification<T> spec);
     Task<IEnumerable<T>> ListAsync(ISpecification<T> spec);
+    Task<IEnumerable<T>> ListAllAsync();
+    Task<T?> FirstOrDefaultAsync(ISpecification<T> spec);
 }

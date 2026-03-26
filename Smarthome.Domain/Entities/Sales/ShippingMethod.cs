@@ -11,7 +11,7 @@ namespace Smarthome.Domain.Entities.Sales
 
         public string? Description { get; set; } // Mô tả thêm cho khách dễ chọn
 
-        public ShippingType Type { get; set; } 
+        public ShippingType Type { get; set; }
 
         public bool IsActive { get; set; } = true;
     }

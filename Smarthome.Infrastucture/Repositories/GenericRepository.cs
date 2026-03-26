@@ -14,7 +14,7 @@ namespace Smarthome.Infrastucture.Repositories
         public GenericRepository(AppDbContext context)
         {
             _context = context;
-            _dbSet = _context.Set<T>(); 
+            _dbSet = _context.Set<T>();
         }
 
         public async Task AddAsync(T entity)
@@ -26,7 +26,7 @@ namespace Smarthome.Infrastucture.Repositories
         {
             return await _dbSet.CountAsync(predicate);
         }
-
+      
         public void Delete(T entity)
         {
             _dbSet.Remove(entity);
@@ -70,12 +70,31 @@ namespace Smarthome.Infrastucture.Repositories
 
         public async Task<IEnumerable<T>> ListAsync(ISpecification<T> spec)
         {
-            return await ApplySpecification(spec).ToListAsync();
+            var query = ApplySpecification(spec);
+            if (spec.Skip.HasValue) query = query.Skip(spec.Skip.Value);
+            if (spec.Take.HasValue) query = query.Take(spec.Take.Value);
+
+            return await query.ToListAsync();
         }
 
         private IQueryable<T> ApplySpecification(ISpecification<T> spec)
         {
             return SpecificationEvaluator<T>.GetQuery(_dbSet.AsQueryable(), spec);
+        }
+
+        public async Task<int> CountAsync(ISpecification<T> spec)
+        {
+            return await ApplySpecification(spec).CountAsync();
+        }
+
+        public async Task<IEnumerable<T>> ListAllAsync()
+        {
+            return await _dbSet.ToListAsync();
+        }
+
+        public async Task<T?> FirstOrDefaultAsync(ISpecification<T> spec)
+        {
+            return await ApplySpecification(spec).FirstOrDefaultAsync();
         }
     }
 }

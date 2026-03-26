@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Smarthome.Domain.Entities.Common
+﻿namespace Smarthome.Domain.Entities.Common
 {
     public abstract class BaseEntity
     {

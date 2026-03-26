@@ -33,6 +33,11 @@ namespace Smarthome.Domain.Specifications
                         break;
                 }
             }
+
+            if (@params.PageIndex.HasValue && @params.PageSize.HasValue)
+            {
+                ApplyPaging((@params.PageIndex.Value - 1) * @params.PageSize.Value, @params.PageSize.Value);
+            }
         }
     }
 }

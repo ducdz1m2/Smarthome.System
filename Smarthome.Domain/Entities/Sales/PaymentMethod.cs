@@ -7,7 +7,7 @@ namespace Smarthome.Domain.Entities.Sales
     {
         public string Name { get; set; } = string.Empty;
         public PaymentType Type { get; set; }
-        public string? Description { get; set; } 
+        public string? Description { get; set; }
 
         public bool IsActive { get; set; } = true;
     }

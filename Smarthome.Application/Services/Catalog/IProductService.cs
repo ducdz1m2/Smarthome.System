@@ -5,7 +5,10 @@ namespace Smarthome.Application.Services.Catalog
 {
     public interface IProductService
     {
-        Task<IEnumerable<ProductDto>> GetProductsAsync(ProductSpecParams @params);
+        Task<PagedResult<ProductDto>> GetProductsAsync(ProductSpecParams @params);
+        Task<ProductDetailDto?> GetProductByIdAsync(int id);
+        Task<IEnumerable<CategoryDto>> GetCategoriesAsync();
+        Task<IEnumerable<BrandDto>> GetBrandsAsync();
         Task<bool> AddProductImageAsync(int productId, string imageUrl);
     }
 }

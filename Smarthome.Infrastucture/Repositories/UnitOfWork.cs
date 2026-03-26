@@ -1,6 +1,4 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Smarthome.Domain.Entities.Catalog;
-using Smarthome.Domain.Entities.Sales;
 using Smarthome.Domain.Interfaces;
 using Smarthome.Infrastucture.Data;
 using System.Collections;
@@ -41,7 +39,7 @@ namespace Smarthome.Infrastucture.Repositories
 
         public void Dispose()
         {
-            _context.Dispose(); 
+            _context.Dispose();
         }
 
         public bool HasChanges()
@@ -49,7 +47,7 @@ namespace Smarthome.Infrastucture.Repositories
             return _context.ChangeTracker.HasChanges();
         }
 
-        
+
 
         public Task RollbackAsync()
         {
