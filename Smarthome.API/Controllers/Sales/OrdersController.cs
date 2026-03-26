@@ -24,6 +24,15 @@ namespace Smarthome.API.Controllers.Sales
             return Ok(orders);
         }
 
+        // GET /api/orders/all - Admin only
+        [HttpGet("all")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> GetAllOrders()
+        {
+            var orders = await _orderService.GetAllOrdersAsync();
+            return Ok(orders);
+        }
+
         // GET /api/orders/{id}
         [HttpGet("{id}")]
         public async Task<IActionResult> GetOrder(int id)
@@ -41,6 +50,23 @@ namespace Smarthome.API.Controllers.Sales
             {
                 var order = await _orderService.CreateOrderAsync(GetUserId(), dto);
                 return Ok(order);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+        }
+
+        // PUT /api/orders/{id}/status - Admin only
+        [HttpPut("{id}/status")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> UpdateOrderStatus(int id, [FromBody] UpdateOrderStatusDto dto)
+        {
+            try
+            {
+                var result = await _orderService.UpdateOrderStatusAsync(id, dto.Status);
+                if (!result) return NotFound(new { Message = $"Không tìm thấy đơn hàng #{id}" });
+                return Ok(new { Message = "Cập nhật trạng thái thành công" });
             }
             catch (Exception ex)
             {

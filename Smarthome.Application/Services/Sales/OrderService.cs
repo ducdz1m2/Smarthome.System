@@ -84,11 +84,33 @@ namespace Smarthome.Application.Services.Sales
             return orders.Select(MapToDto);
         }
 
+        public async Task<IEnumerable<OrderDto>> GetAllOrdersAsync()
+        {
+            var orders = await _unitOfWork.Repository<Order>().GetAllAsync();
+            return orders.Select(MapToDto);
+        }
+
         public async Task<OrderDto?> GetOrderByIdAsync(int orderId, int userId)
         {
             var spec = new OrderDetailSpecification(orderId, userId);
             var order = await _unitOfWork.Repository<Order>().FirstOrDefaultAsync(spec);
             return order == null ? null : MapToDto(order);
+        }
+
+        public async Task<bool> UpdateOrderStatusAsync(int orderId, string status)
+        {
+            var order = await _unitOfWork.Repository<Order>().GetByIdAsync(orderId);
+            if (order == null) return false;
+
+            if (Enum.TryParse<OrderStatus>(status, true, out var orderStatus))
+            {
+                order.Status = orderStatus;
+                order.UpdatedDate = DateTime.Now;
+                _unitOfWork.Repository<Order>().Update(order);
+                await _unitOfWork.CompleteAsync();
+                return true;
+            }
+            return false;
         }
 
         private static OrderDto MapToDto(Order o) => new()

@@ -32,4 +32,9 @@ namespace Smarthome.Application.DTOs.Sales
         public string ShippingAddress { get; set; } = string.Empty;
         public string PaymentMethod { get; set; } = "COD"; // COD | VNPAY
     }
+
+    public class UpdateOrderStatusDto
+    {
+        public string Status { get; set; } = string.Empty;
+    }
 }
