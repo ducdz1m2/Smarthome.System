@@ -1,4 +1,4 @@
-﻿using Smarthome.Domain.Entities.Catalog;
+using Smarthome.Domain.Entities.Catalog;
 
 namespace Smarthome.Domain.Specifications
 {
@@ -16,6 +16,7 @@ namespace Smarthome.Domain.Specifications
             AddInclude(p => p.Category);
             AddInclude(p => p.Brand);
             AddInclude(p => p.Images);
+            AddInclude(p => p.Supplier);
 
             // Xử lý sắp xếp (Sort)
             if (!string.IsNullOrEmpty(@params.Sort))

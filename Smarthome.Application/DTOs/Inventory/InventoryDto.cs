@@ -77,4 +77,32 @@ namespace Smarthome.Application.DTOs.Inventory
         public string? Email { get; set; }
         public string? Address { get; set; }
     }
+
+    public class DamagedInventoryDto
+    {
+        public int ProductId { get; set; }
+        public int Quantity { get; set; }
+        public string? Note { get; set; }
+        public string? ReportedBy { get; set; }
+    }
+
+    public class InventoryDashboardDto
+    {
+        public int TotalProducts { get; set; }
+        public int TotalStockQuantity { get; set; }
+        public int LowStockCount { get; set; }
+        public int OutOfStockCount { get; set; }
+        public decimal TotalInventoryValue { get; set; }
+        public List<InventoryMovementDto> RecentMovements { get; set; } = new();
+        public List<LowStockProductDto> LowStockProducts { get; set; } = new();
+    }
+
+    public class InventoryMovementDto
+    {
+        public DateTime Date { get; set; }
+        public string ProductName { get; set; } = string.Empty;
+        public string Reason { get; set; } = string.Empty;
+        public int ChangeQuantity { get; set; }
+        public string Note { get; set; } = string.Empty;
+    }
 }

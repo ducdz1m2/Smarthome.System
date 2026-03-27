@@ -15,6 +15,8 @@ using Smarthome.Domain.Interfaces;
 using Smarthome.Infrastucture.Data;
 using Smarthome.Infrastucture.Repositories;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Smarthome.API
 {
@@ -25,7 +27,12 @@ namespace Smarthome.API
             var builder = WebApplication.CreateBuilder(args);
 
             // Add services to the container.
-            builder.Services.AddControllers();
+            builder.Services.AddControllers()
+                .AddJsonOptions(options =>
+                {
+                    options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+                    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+                });
             builder.Services.AddOpenApi();
             builder.Services.AddHttpContextAccessor();
 
@@ -33,9 +40,10 @@ namespace Smarthome.API
             builder.Services.AddCors(options =>
             {
                 options.AddPolicy("AllowAngular", policy =>
-                    policy.WithOrigins("http://localhost:4200")
+                    policy.WithOrigins("http://localhost:4200", "http://127.0.0.1:4200")
                           .AllowAnyHeader()
-                          .AllowAnyMethod());
+                          .AllowAnyMethod()
+                          .AllowCredentials());
             });
             // Đăng ký các repository, service
             builder.Services.AddDbContext<AppDbContext>(options =>
@@ -91,8 +99,10 @@ namespace Smarthome.API
                 app.MapOpenApi();
                 app.MapScalarApiReference();
             }
-
-            app.UseHttpsRedirection();
+            else
+            {
+                app.UseHttpsRedirection();
+            }
 
             // Static files for Products
             var imageFolderPath = Path.Combine("C:", "Smarthome_Media", "Products");

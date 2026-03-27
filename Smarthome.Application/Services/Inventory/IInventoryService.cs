@@ -20,5 +20,11 @@ namespace Smarthome.Application.Services.Inventory
         // Suppliers
         Task<IEnumerable<SupplierDto>> GetSuppliersAsync();
         Task<SupplierDto> CreateSupplierAsync(CreateSupplierDto dto);
+
+        // Damaged Inventory
+        Task<bool> ReportDamagedInventoryAsync(DamagedInventoryDto dto);
+
+        // Dashboard Statistics
+        Task<InventoryDashboardDto> GetDashboardStatisticsAsync(int lowStockThreshold = 10);
     }
 }

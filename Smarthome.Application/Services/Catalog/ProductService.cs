@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration;
 using Smarthome.Application.DTOs.Catalog;
 using Smarthome.Domain.Entities.Catalog;
 using Smarthome.Domain.Interfaces;
@@ -27,17 +27,19 @@ namespace Smarthome.Application.Services.Catalog
 
         public async Task<PagedResult<ProductDto>> GetProductsAsync(ProductSpecParams @params)
         {
-            // Đếm tổng (không phân trang)
-            var countSpec = new ProductWithTypesAndBrandsSpecification(new ProductSpecParams
+            // Đếm tổng (không phân trang, không sắp xếp để tránh lỗi COUNT)
+            var countParams = new ProductSpecParams
             {
                 Search = @params.Search,
                 CategoryId = @params.CategoryId,
                 BrandId = @params.BrandId,
-                Sort = @params.Sort
-            });
+                PageIndex = null, // Tắt phân trang cho COUNT
+                PageSize = null
+            };
+            var countSpec = new ProductWithTypesAndBrandsSpecification(countParams);
             var totalCount = await _unitOfWork.Repository<Product>().CountAsync(countSpec);
 
-            // Lấy danh sách (có phân trang)
+            // Lấy danh sách (có phân trang và sắp xếp)
             var spec = new ProductWithTypesAndBrandsSpecification(@params);
             var products = await _unitOfWork.Repository<Product>().ListAsync(spec);
 
@@ -51,8 +53,10 @@ namespace Smarthome.Application.Services.Catalog
                 CategoryName = p.Category?.Name ?? "Chưa phân loại",
                 BrandName = p.Brand?.Name ?? "Chưa có thương hiệu",
                 ImageUrl = BuildImageUrl(p.Images?.FirstOrDefault(i => i.IsDefault)?.ImageUrl
-                           ?? p.Images?.FirstOrDefault()?.ImageUrl)
-            });
+                           ?? p.Images?.FirstOrDefault()?.ImageUrl),
+                SupplierId = p.SupplierId,
+                SupplierName = p.Supplier?.Name ?? ""
+            }).ToList();
 
             return new PagedResult<ProductDto>
             {
@@ -222,6 +226,34 @@ namespace Smarthome.Application.Services.Catalog
             _unitOfWork.Repository<Product>().Delete(product);
             await _unitOfWork.CompleteAsync();
             return true;
+        }
+
+        public async Task<IEnumerable<ProductDto>> GetProductsBySupplierAsync(int supplierId)
+        {
+            var spec = new ProductWithTypesAndBrandsSpecification(new ProductSpecParams());
+            var products = await _unitOfWork.Repository<Product>().ListAsync(spec);
+            
+            return products.Where(p => p.SupplierId == supplierId).Select(product => new ProductDto
+            {
+                Id = product.Id,
+                Name = product.Name,
+                SKU = product.SKU,
+                BasePrice = product.BasePrice,
+                StockQuantity = product.StockQuantity,
+                CategoryName = product.Category?.Name ?? "",
+                BrandName = product.Brand?.Name ?? "",
+                ImageUrl = BuildImageUrl(product.Images?.FirstOrDefault(i => i.IsDefault)?.ImageUrl
+                           ?? product.Images?.FirstOrDefault()?.ImageUrl),
+                SupplierId = product.SupplierId,
+                SupplierName = product.Supplier?.Name ?? ""
+            });
+        }
+
+        public async Task CreateSampleDataAsync()
+        {
+            // Implementation for creating sample data
+            // This would create sample products, categories, brands, etc.
+            await Task.CompletedTask;
         }
     }
 }

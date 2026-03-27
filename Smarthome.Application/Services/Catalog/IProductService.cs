@@ -10,10 +10,12 @@ namespace Smarthome.Application.Services.Catalog
         Task<IEnumerable<CategoryDto>> GetCategoriesAsync();
         Task<IEnumerable<BrandDto>> GetBrandsAsync();
         Task<bool> AddProductImageAsync(int productId, string imageUrl);
+        Task<IEnumerable<ProductDto>> GetProductsBySupplierAsync(int supplierId);
 
         // Admin CRUD
         Task<ProductDto> CreateProductAsync(CreateProductDto dto);
         Task<bool> UpdateProductAsync(int id, UpdateProductDto dto);
         Task<bool> DeleteProductAsync(int id);
+        Task CreateSampleDataAsync();
     }
 }

@@ -4,6 +4,10 @@ using Smarthome.Application.DTOs.Sales;
 using Smarthome.Application.Helpers;
 using Smarthome.Domain.Entities.Sales;
 using Smarthome.Domain.Enums;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 using Smarthome.Domain.Interfaces;
 using Smarthome.Domain.Specifications;
 
@@ -30,6 +34,13 @@ namespace Smarthome.Application.Services.Sales
             if (!cartItems.Any())
                 throw new Exception("Giỏ hàng trống.");
 
+            // Validate stock before creating order
+            foreach (var item in cartItems)
+            {
+                if (item.Product.StockQuantity < item.Quantity)
+                    throw new Exception($"Sản phẩm \"{item.Product.Name}\" không đủ hàng trong kho. Số lượng hiện có: {item.Product.StockQuantity}");
+            }
+
             var order = new Order
             {
                 OrderNumber = $"DH{DateTime.Now:yyyyMMddHHmmss}{userId}",
@@ -50,8 +61,27 @@ namespace Smarthome.Application.Services.Sales
 
             await _unitOfWork.Repository<Order>().AddAsync(order);
 
+            // Reduce stock and create inventory log for each order item
             foreach (var item in cartItems)
+            {
+                // Reduce product stock
+                item.Product.StockQuantity -= item.Quantity;
+                _unitOfWork.Repository<Domain.Entities.Catalog.Product>().Update(item.Product);
+
+                // Create inventory log for sale
+                var inventoryLog = new Domain.Entities.Inventory.InventoryLog
+                {
+                    ProductId = item.ProductId,
+                    ChangeQuantity = -item.Quantity, // Negative for reducing stock
+                    Reason = Domain.Enums.InventoryChangeReason.Sale,
+                    Note = $"Bán hàng qua đơn #{order.OrderNumber}",
+                    CreatedDate = DateTime.Now
+                };
+                await _unitOfWork.Repository<Domain.Entities.Inventory.InventoryLog>().AddAsync(inventoryLog);
+
+                // Remove cart item
                 _unitOfWork.Repository<CartItem>().Delete(item);
+            }
 
             await _unitOfWork.CompleteAsync();
 
@@ -86,8 +116,30 @@ namespace Smarthome.Application.Services.Sales
 
         public async Task<IEnumerable<OrderDto>> GetAllOrdersAsync()
         {
-            var orders = await _unitOfWork.Repository<Order>().GetAllAsync();
-            return orders.Select(MapToDto);
+            var orders = await _unitOfWork.Repository<Order>().GetAllAsync(o => o.OrderItems);
+            
+            // Materialize and ensure products are loaded if needed
+            var result = new List<OrderDto>();
+            foreach (var order in orders.OrderByDescending(o => o.CreatedDate))
+            {
+                // We need to make sure OrderItem.Product is loaded.
+                // Since our generic repository doesn't support ThenInclude yet,
+                // and the current GetAllAsync doesn't support nested includes,
+                // we'll load the product names separately or use a spec if we could.
+                
+                // Let's manually ensure product names are populated to avoid empty names in UI
+                var orderDto = MapToDto(order);
+                foreach (var item in orderDto.Items)
+                {
+                    if (string.IsNullOrEmpty(item.ProductName))
+                    {
+                        var product = await _unitOfWork.Repository<Domain.Entities.Catalog.Product>().GetByIdAsync(item.ProductId);
+                        item.ProductName = product?.Name ?? "Sản phẩm không tồn tại";
+                    }
+                }
+                result.Add(orderDto);
+            }
+            return result;
         }
 
         public async Task<OrderDto?> GetOrderByIdAsync(int orderId, int userId)
@@ -99,11 +151,44 @@ namespace Smarthome.Application.Services.Sales
 
         public async Task<bool> UpdateOrderStatusAsync(int orderId, string status)
         {
-            var order = await _unitOfWork.Repository<Order>().GetByIdAsync(orderId);
+            var order = await _unitOfWork.Repository<Order>().GetEntityWithSpecAsync(new OrderWithItemsSpecification(orderId));
             if (order == null) return false;
 
             if (Enum.TryParse<OrderStatus>(status, true, out var orderStatus))
             {
+                // Handle inventory when order status changes to "Returned" or "Cancelled"
+                if ((orderStatus == OrderStatus.Returned || orderStatus == OrderStatus.Cancelled) 
+                    && (order.Status != OrderStatus.Returned && order.Status != OrderStatus.Cancelled))
+                {
+                    // Increase stock back for returned/cancelled items
+                    foreach (var item in order.OrderItems)
+                    {
+                        var product = await _unitOfWork.Repository<Domain.Entities.Catalog.Product>().GetByIdAsync(item.ProductId);
+                        if (product != null)
+                        {
+                            product.StockQuantity += item.Quantity;
+                            _unitOfWork.Repository<Domain.Entities.Catalog.Product>().Update(product);
+
+                            // Create inventory log for return/cancellation
+                            var reason = orderStatus == OrderStatus.Returned 
+                                ? Domain.Enums.InventoryChangeReason.Return 
+                                : Domain.Enums.InventoryChangeReason.Cancellation;
+
+                            var inventoryLog = new Domain.Entities.Inventory.InventoryLog
+                            {
+                                ProductId = item.ProductId,
+                                ChangeQuantity = item.Quantity, // Positive for increasing stock
+                                Reason = reason,
+                                Note = orderStatus == OrderStatus.Returned 
+                                    ? $"Khách trả hàng từ đơn #{order.OrderNumber}" 
+                                    : $"Đơn hàng #{order.OrderNumber} đã hủy",
+                                CreatedDate = DateTime.Now
+                            };
+                            await _unitOfWork.Repository<Domain.Entities.Inventory.InventoryLog>().AddAsync(inventoryLog);
+                        }
+                    }
+                }
+
                 order.Status = orderStatus;
                 order.UpdatedDate = DateTime.Now;
                 _unitOfWork.Repository<Order>().Update(order);

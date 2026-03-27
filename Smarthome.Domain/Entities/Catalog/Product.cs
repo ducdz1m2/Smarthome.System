@@ -1,4 +1,5 @@
 ﻿using Smarthome.Domain.Entities.Common;
+using Smarthome.Domain.Entities.Inventory;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Smarthome.Domain.Entities.Catalog;
@@ -17,6 +18,9 @@ public class Product : BaseEntity
 
     public int BrandId { get; set; }
     public virtual Brand Brand { get; set; } = null!;
+
+    public int? SupplierId { get; set; }
+    public virtual Supplier? Supplier { get; set; }
 
     public virtual ICollection<ProductImage> Images { get; set; } = new List<ProductImage>();
     public virtual ICollection<ProductAttributeValue> AttributeValues { get; set; } = new List<ProductAttributeValue>();

@@ -30,6 +30,7 @@ namespace Smarthome.Infrastucture.Data
         public DbSet<StockEntry> StockEntries { get; set; }
         public DbSet<StockEntryDetail> StockEntryDetails { get; set; }
         public DbSet<Supplier> Suppliers { get; set; }
+        public DbSet<Warehouse> Warehouses { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -47,6 +48,11 @@ namespace Smarthome.Infrastucture.Data
             modelBuilder.Entity<Promotion>()
                 .Property(p => p.DiscountPercent)
                 .HasColumnType("decimal(5,2)");
+
+            // Configure decimal precision for inventory
+            modelBuilder.Entity<StockEntryDetail>()
+                .Property(s => s.UnitCost)
+                .HasColumnType("decimal(18,2)");
         }
     }
 }

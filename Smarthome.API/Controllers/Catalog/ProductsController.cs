@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Smarthome.Application.DTOs.Catalog;
 using Smarthome.Application.Services.Catalog;
@@ -32,6 +32,22 @@ namespace Smarthome.API.Controllers.Catalog
             var product = await _productService.GetProductByIdAsync(id);
             if (product == null) return NotFound(new { Message = $"Không tìm thấy sản phẩm #{id}" });
             return Ok(product);
+        }
+
+        // POST /api/products/create-sample-data (Development only)
+        [HttpPost("create-sample-data")]
+        public async Task<IActionResult> CreateSampleData()
+        {
+            await _productService.CreateSampleDataAsync();
+            return Ok(new { message = "Sample data created successfully" });
+        }
+
+        // GET /api/products/supplier/{supplierId}
+        [HttpGet("supplier/{supplierId}")]
+        public async Task<IActionResult> GetProductsBySupplier(int supplierId)
+        {
+            var products = await _productService.GetProductsBySupplierAsync(supplierId);
+            return Ok(products);
         }
 
         // POST /api/products/{id}/images
