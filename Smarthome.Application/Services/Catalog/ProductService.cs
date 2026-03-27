@@ -141,5 +141,87 @@ namespace Smarthome.Application.Services.Catalog
             await _unitOfWork.CompleteAsync();
             return true;
         }
+
+        // Admin CRUD
+        public async Task<ProductDto> CreateProductAsync(CreateProductDto dto)
+        {
+            // Check SKU uniqueness
+            var existing = await _unitOfWork.Repository<Product>().FindAsync(p => p.SKU == dto.SKU);
+            if (existing.Any())
+                throw new InvalidOperationException($"SKU '{dto.SKU}' already exists");
+
+            var product = new Product
+            {
+                Name = dto.Name,
+                SKU = dto.SKU,
+                Description = dto.Description,
+                BasePrice = dto.BasePrice,
+                StockQuantity = dto.StockQuantity,
+                CategoryId = dto.CategoryId,
+                BrandId = dto.BrandId,
+                CreatedDate = DateTime.Now
+            };
+
+            await _unitOfWork.Repository<Product>().AddAsync(product);
+            await _unitOfWork.CompleteAsync();
+
+            // Load related data for response
+            var created = await _unitOfWork.Repository<Product>().GetByIdAsync(product.Id);
+            return new ProductDto
+            {
+                Id = created!.Id,
+                Name = created.Name,
+                SKU = created.SKU,
+                BasePrice = created.BasePrice,
+                StockQuantity = created.StockQuantity,
+                CategoryName = created.Category?.Name ?? "",
+                BrandName = created.Brand?.Name ?? "",
+                ImageUrl = BuildImageUrl(created.Images?.FirstOrDefault()?.ImageUrl)
+            };
+        }
+
+        public async Task<bool> UpdateProductAsync(int id, UpdateProductDto dto)
+        {
+            var product = await _unitOfWork.Repository<Product>().GetByIdAsync(id);
+            if (product == null) return false;
+
+            // Check SKU uniqueness (exclude current product)
+            var existing = await _unitOfWork.Repository<Product>().FindAsync(p => p.SKU == dto.SKU && p.Id != id);
+            if (existing.Any())
+                throw new InvalidOperationException($"SKU '{dto.SKU}' already exists");
+
+            // Validate Category exists
+            var category = await _unitOfWork.Repository<Category>().GetByIdAsync(dto.CategoryId);
+            if (category == null)
+                throw new InvalidOperationException($"Category with ID {dto.CategoryId} does not exist");
+
+            // Validate Brand exists
+            var brand = await _unitOfWork.Repository<Brand>().GetByIdAsync(dto.BrandId);
+            if (brand == null)
+                throw new InvalidOperationException($"Brand with ID {dto.BrandId} does not exist");
+
+            product.Name = dto.Name;
+            product.SKU = dto.SKU;
+            product.Description = dto.Description;
+            product.BasePrice = dto.BasePrice;
+            product.StockQuantity = dto.StockQuantity;
+            product.CategoryId = dto.CategoryId;
+            product.BrandId = dto.BrandId;
+            product.UpdatedDate = DateTime.Now;
+
+            _unitOfWork.Repository<Product>().Update(product);
+            await _unitOfWork.CompleteAsync();
+            return true;
+        }
+
+        public async Task<bool> DeleteProductAsync(int id)
+        {
+            var product = await _unitOfWork.Repository<Product>().GetByIdAsync(id);
+            if (product == null) return false;
+
+            _unitOfWork.Repository<Product>().Delete(product);
+            await _unitOfWork.CompleteAsync();
+            return true;
+        }
     }
 }

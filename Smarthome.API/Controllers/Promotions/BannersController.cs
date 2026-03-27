@@ -79,5 +79,27 @@ namespace Smarthome.API.Controllers.Promotions
             if (!result) return NotFound(new { Message = $"Không tìm thấy banner #{id}" });
             return Ok(new { Message = "Xóa banner thành công" });
         }
+
+        // POST /api/banners/upload - Upload banner image
+        [HttpPost("upload")]
+        public async Task<IActionResult> UploadImage(IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+                return BadRequest(new { Message = "Không có file nào được chọn." });
+
+            var storagePath = Path.Combine("C:", "Smarthome_Media", "Banners");
+            if (!Directory.Exists(storagePath))
+                Directory.CreateDirectory(storagePath);
+
+            var fileName = Guid.NewGuid().ToString() + Path.GetExtension(file.FileName);
+            var filePath = Path.Combine(storagePath, fileName);
+
+            using (var stream = new FileStream(filePath, FileMode.Create))
+                await file.CopyToAsync(stream);
+
+            // Return the URL that will be used to access the image
+            var imageUrl = $"/media/banners/{fileName}";
+            return Ok(new { Message = "Upload ảnh thành công!", FileName = fileName, ImageUrl = imageUrl });
+        }
     }
 }

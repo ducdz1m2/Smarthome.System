@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Smarthome.Application.DTOs.Catalog;
 using Smarthome.Application.Services.Catalog;
 using Smarthome.Domain.Specifications;
 
@@ -52,6 +54,74 @@ namespace Smarthome.API.Controllers.Catalog
             await _productService.AddProductImageAsync(id, fileName);
 
             return Ok(new { Message = "Upload ảnh thành công!", FileName = fileName });
+        }
+
+        // Admin CRUD endpoints
+        // POST /api/products
+        [HttpPost]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> CreateProduct([FromBody] CreateProductDto dto)
+        {
+            try
+            {
+                var product = await _productService.CreateProductAsync(dto);
+                return CreatedAtAction(nameof(GetProductById), new { id = product.Id }, product);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+        }
+
+        // PUT /api/products/{id}
+        [HttpPut("{id}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> UpdateProduct(int id, [FromBody] UpdateProductDto dto)
+        {
+            try
+            {
+                var result = await _productService.UpdateProductAsync(id, dto);
+                if (!result) return NotFound(new { Message = $"Không tìm thấy sản phẩm #{id}" });
+                return Ok(new { Message = "Cập nhật sản phẩm thành công" });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+        }
+
+        // DELETE /api/products/{id}
+        [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> DeleteProduct(int id)
+        {
+            var result = await _productService.DeleteProductAsync(id);
+            if (!result) return NotFound(new { Message = $"Không tìm thấy sản phẩm #{id}" });
+            return Ok(new { Message = "Xóa sản phẩm thành công" });
+        }
+
+        // GET /api/products/categories
+        [HttpGet("categories/all")]
+        public async Task<IActionResult> GetCategories()
+        {
+            var categories = await _productService.GetCategoriesAsync();
+            return Ok(categories);
+        }
+
+        // GET /api/products/brands
+        [HttpGet("brands/all")]
+        public async Task<IActionResult> GetBrands()
+        {
+            var brands = await _productService.GetBrandsAsync();
+            return Ok(brands);
         }
     }
 }

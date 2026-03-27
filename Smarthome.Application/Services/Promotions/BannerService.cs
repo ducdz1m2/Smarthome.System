@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Smarthome.Application.DTOs.Promotions;
 using Smarthome.Domain.Entities.Promotions;
 using Smarthome.Domain.Interfaces;
@@ -7,10 +8,20 @@ namespace Smarthome.Application.Services.Promotions
     public class BannerService : IBannerService
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IConfiguration _config;
 
-        public BannerService(IUnitOfWork unitOfWork)
+        public BannerService(IUnitOfWork unitOfWork, IConfiguration config)
         {
             _unitOfWork = unitOfWork;
+            _config = config;
+        }
+
+        private string BuildImageUrl(string? imageUrl)
+        {
+            var baseUrl = _config["ImageServerUrl"] ?? "";
+            if (string.IsNullOrEmpty(imageUrl)) return "";
+            if (imageUrl.StartsWith("http")) return imageUrl;
+            return baseUrl.TrimEnd('/') + imageUrl;
         }
 
         public async Task<IEnumerable<BannerDto>> GetAllAsync()
@@ -21,7 +32,7 @@ namespace Smarthome.Application.Services.Promotions
                 Id = b.Id,
                 Title = b.Title,
                 Description = b.Description,
-                ImageUrl = b.ImageUrl,
+                ImageUrl = BuildImageUrl(b.ImageUrl),
                 LinkUrl = b.LinkUrl,
                 SortOrder = b.SortOrder,
                 IsActive = b.IsActive,
@@ -37,7 +48,7 @@ namespace Smarthome.Application.Services.Promotions
                 Id = b.Id,
                 Title = b.Title,
                 Description = b.Description,
-                ImageUrl = b.ImageUrl,
+                ImageUrl = BuildImageUrl(b.ImageUrl),
                 LinkUrl = b.LinkUrl,
                 SortOrder = b.SortOrder,
                 IsActive = b.IsActive,
@@ -55,7 +66,7 @@ namespace Smarthome.Application.Services.Promotions
                 Id = banner.Id,
                 Title = banner.Title,
                 Description = banner.Description,
-                ImageUrl = banner.ImageUrl,
+                ImageUrl = BuildImageUrl(banner.ImageUrl),
                 LinkUrl = banner.LinkUrl,
                 SortOrder = banner.SortOrder,
                 IsActive = banner.IsActive,

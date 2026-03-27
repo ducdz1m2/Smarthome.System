@@ -83,6 +83,16 @@ namespace Smarthome.API
             builder.Services.AddScoped<ICouponService, CouponService>();
             var app = builder.Build();
 
+            // Configure the HTTP request pipeline.
+            if (app.Environment.IsDevelopment())
+            {
+                app.MapOpenApi();
+                app.MapScalarApiReference();
+            }
+
+            app.UseHttpsRedirection();
+
+            // Static files for Products
             var imageFolderPath = Path.Combine("C:", "Smarthome_Media", "Products");
             if (!Directory.Exists(imageFolderPath))
             {
@@ -94,14 +104,17 @@ namespace Smarthome.API
                 RequestPath = "/products"
             });
 
-            // Configure the HTTP request pipeline.
-            if (app.Environment.IsDevelopment())
+            // Static files for Banners
+            var bannerFolderPath = Path.Combine("C:", "Smarthome_Media", "Banners");
+            if (!Directory.Exists(bannerFolderPath))
             {
-                app.MapOpenApi();
-                app.MapScalarApiReference();
+                Directory.CreateDirectory(bannerFolderPath);
             }
-
-            app.UseHttpsRedirection();
+            app.UseStaticFiles(new StaticFileOptions
+            {
+                FileProvider = new PhysicalFileProvider(bannerFolderPath),
+                RequestPath = "/media/banners"
+            });
             app.UseCors("AllowAngular");
             app.UseAuthentication();
             app.UseAuthorization();
