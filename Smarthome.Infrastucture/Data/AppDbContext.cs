@@ -6,6 +6,7 @@ using Smarthome.Domain.Entities.Content;
 using Smarthome.Domain.Entities.Sales;
 using Smarthome.Domain.Entities.Promotions;
 using Smarthome.Domain.Entities.Inventory;
+using Smarthome.Domain.Entities.Chat;
 
 namespace Smarthome.Infrastucture.Data
 {
@@ -32,6 +33,9 @@ namespace Smarthome.Infrastucture.Data
         public DbSet<Supplier> Suppliers { get; set; }
         public DbSet<Warehouse> Warehouses { get; set; }
 
+        // Chat
+        public DbSet<ChatMessage> ChatMessages { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -43,6 +47,14 @@ namespace Smarthome.Infrastucture.Data
             // Configure decimal precision
             modelBuilder.Entity<Coupon>()
                 .Property(c => c.DiscountValue)
+                .HasColumnType("decimal(18,2)");
+
+            modelBuilder.Entity<Coupon>()
+                .Property(c => c.MinOrderAmount)
+                .HasColumnType("decimal(18,2)");
+
+            modelBuilder.Entity<Coupon>()
+                .Property(c => c.MaxDiscountAmount)
                 .HasColumnType("decimal(18,2)");
 
             modelBuilder.Entity<Promotion>()

@@ -15,6 +15,11 @@ namespace Smarthome.Application.DTOs.Catalog
         public List<ProductImageDto> Images { get; set; } = new();
         public List<ProductAttributeValueDto> AttributeValues { get; set; } = new();
         public List<ProductCommentDto> Comments { get; set; } = new();
+
+        // Promotion
+        public decimal? DiscountPercent { get; set; }
+        public decimal? DiscountedPrice { get; set; }
+        public string? PromotionName { get; set; }
     }
 
     public class ProductImageDto

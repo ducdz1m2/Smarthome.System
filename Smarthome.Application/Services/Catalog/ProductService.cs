@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Smarthome.Application.DTOs.Catalog;
 using Smarthome.Domain.Entities.Catalog;
+using Smarthome.Domain.Entities.Promotions;
 using Smarthome.Domain.Interfaces;
 using Smarthome.Domain.Specifications;
 
@@ -25,6 +26,43 @@ namespace Smarthome.Application.Services.Catalog
                 : imageServer + fileName;
         }
 
+        // Lấy promotion đang active cho một product (ưu tiên giảm nhiều nhất)
+        private async Task<Promotion?> GetActivePromotionForProduct(int productId)
+        {
+            var now = DateTime.Now;
+            var pps = await _unitOfWork.Repository<ProductPromotion>().FindAsync(pp => pp.ProductId == productId);
+            if (!pps.Any()) return null;
+
+            var promotionIds = pps.Select(pp => pp.PromotionId).ToList();
+            var promotions = await _unitOfWork.Repository<Promotion>().FindAsync(p =>
+                promotionIds.Contains(p.Id) && p.StartDate <= now && p.EndDate >= now);
+
+            return promotions.OrderByDescending(p => p.DiscountPercent).FirstOrDefault();
+        }
+
+        // Build promotion lookup: productId -> active Promotion
+        private async Task<Dictionary<int, Promotion>> GetActivePromotionMap(IEnumerable<int> productIds)
+        {
+            var now = DateTime.Now;
+            var ids = productIds.ToList();
+            var pps = await _unitOfWork.Repository<ProductPromotion>().FindAsync(pp => ids.Contains(pp.ProductId));
+            if (!pps.Any()) return new Dictionary<int, Promotion>();
+
+            var promotionIds = pps.Select(pp => pp.PromotionId).Distinct().ToList();
+            var activePromotions = (await _unitOfWork.Repository<Promotion>().FindAsync(p =>
+                promotionIds.Contains(p.Id) && p.StartDate <= now && p.EndDate >= now))
+                .ToDictionary(p => p.Id);
+
+            var result = new Dictionary<int, Promotion>();
+            foreach (var pp in pps)
+            {
+                if (!activePromotions.TryGetValue(pp.PromotionId, out var promo)) continue;
+                if (!result.TryGetValue(pp.ProductId, out var existing) || promo.DiscountPercent > existing.DiscountPercent)
+                    result[pp.ProductId] = promo;
+            }
+            return result;
+        }
+
         public async Task<PagedResult<ProductDto>> GetProductsAsync(ProductSpecParams @params)
         {
             // Đếm tổng (không phân trang, không sắp xếp để tránh lỗi COUNT)
@@ -43,19 +81,29 @@ namespace Smarthome.Application.Services.Catalog
             var spec = new ProductWithTypesAndBrandsSpecification(@params);
             var products = await _unitOfWork.Repository<Product>().ListAsync(spec);
 
-            var items = products.Select(p => new ProductDto
+            var promotionMap = await GetActivePromotionMap(products.Select(p => p.Id));
+
+            var items = products.Select(p =>
             {
-                Id = p.Id,
-                Name = p.Name,
-                SKU = p.SKU,
-                BasePrice = p.BasePrice,
-                StockQuantity = p.StockQuantity,
-                CategoryName = p.Category?.Name ?? "Chưa phân loại",
-                BrandName = p.Brand?.Name ?? "Chưa có thương hiệu",
-                ImageUrl = BuildImageUrl(p.Images?.FirstOrDefault(i => i.IsDefault)?.ImageUrl
-                           ?? p.Images?.FirstOrDefault()?.ImageUrl),
-                SupplierId = p.SupplierId,
-                SupplierName = p.Supplier?.Name ?? ""
+                promotionMap.TryGetValue(p.Id, out var promo);
+                var discountedPrice = promo != null ? Math.Round(p.BasePrice * (1 - promo.DiscountPercent / 100), 0) : (decimal?)null;
+                return new ProductDto
+                {
+                    Id = p.Id,
+                    Name = p.Name,
+                    SKU = p.SKU,
+                    BasePrice = p.BasePrice,
+                    StockQuantity = p.StockQuantity,
+                    CategoryName = p.Category?.Name ?? "Chưa phân loại",
+                    BrandName = p.Brand?.Name ?? "Chưa có thương hiệu",
+                    ImageUrl = BuildImageUrl(p.Images?.FirstOrDefault(i => i.IsDefault)?.ImageUrl
+                               ?? p.Images?.FirstOrDefault()?.ImageUrl),
+                    SupplierId = p.SupplierId,
+                    SupplierName = p.Supplier?.Name ?? "",
+                    DiscountPercent = promo?.DiscountPercent,
+                    DiscountedPrice = discountedPrice,
+                    PromotionName = promo?.Name
+                };
             }).ToList();
 
             return new PagedResult<ProductDto>
@@ -73,6 +121,9 @@ namespace Smarthome.Application.Services.Catalog
             var product = await _unitOfWork.Repository<Product>().FirstOrDefaultAsync(spec);
             if (product == null) return null;
 
+            var activePromo = await GetActivePromotionForProduct(id);
+            var discountedPrice = activePromo != null ? Math.Round(product.BasePrice * (1 - activePromo.DiscountPercent / 100), 0) : (decimal?)null;
+
             return new ProductDetailDto
             {
                 Id = product.Id,
@@ -85,6 +136,9 @@ namespace Smarthome.Application.Services.Catalog
                 CategoryName = product.Category?.Name ?? "",
                 BrandId = product.BrandId,
                 BrandName = product.Brand?.Name ?? "",
+                DiscountPercent = activePromo?.DiscountPercent,
+                DiscountedPrice = discountedPrice,
+                PromotionName = activePromo?.Name,
                 Images = product.Images?.OrderBy(i => i.SortOrder).Select(i => new ProductImageDto
                 {
                     Id = i.Id,

@@ -5,11 +5,13 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using Smarthome.Application.Services.Catalog;
+using Smarthome.Application.Services.Chat;
 using Smarthome.Application.Services.Content;
 using Smarthome.Application.Services.Identity;
 using Smarthome.Application.Services.Sales;
 using Smarthome.Application.Services.Promotions;
 using Smarthome.Application.Services.Inventory;
+using Smarthome.API.Hubs;
 using Smarthome.Domain.Entities.Identity;
 using Smarthome.Domain.Interfaces;
 using Smarthome.Infrastucture.Data;
@@ -35,6 +37,7 @@ namespace Smarthome.API
                 });
             builder.Services.AddOpenApi();
             builder.Services.AddHttpContextAccessor();
+            builder.Services.AddSignalR();
 
             // CORS - cho phép Angular frontend gọi API
             builder.Services.AddCors(options =>
@@ -82,6 +85,20 @@ namespace Smarthome.API
                     ValidAudience = jwt["Audience"],
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["SecretKey"]!))
                 };
+                // Hỗ trợ SignalR: token qua query string
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        var accessToken = context.Request.Query["access_token"];
+                        var path = context.HttpContext.Request.Path;
+                        if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs"))
+                        {
+                            context.Token = accessToken;
+                        }
+                        return Task.CompletedTask;
+                    }
+                };
             });
 
             builder.Services.AddScoped<IAuthService, AuthService>();
@@ -90,7 +107,9 @@ namespace Smarthome.API
             builder.Services.AddScoped<IWishlistService, WishlistService>();
             builder.Services.AddScoped<IBannerService, BannerService>();
             builder.Services.AddScoped<ICouponService, CouponService>();
+            builder.Services.AddScoped<IPromotionService, PromotionService>();
             builder.Services.AddScoped<IInventoryService, InventoryService>();
+            builder.Services.AddScoped<IChatService, ChatService>();
             var app = builder.Build();
 
             // Configure the HTTP request pipeline.
@@ -133,6 +152,7 @@ namespace Smarthome.API
 
 
             app.MapControllers();
+            app.MapHub<ChatHub>("/hubs/chat");
 
             // Seed roles
             using (var scope = app.Services.CreateScope())

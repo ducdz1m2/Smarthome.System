@@ -43,6 +43,7 @@ namespace Smarthome.Application.Services.Identity
             var roles = await _userManager.GetRolesAsync(user);
             return new AuthResultDto
             {
+                Id = user.Id,
                 Token = GenerateToken(user, roles),
                 FullName = user.FullName,
                 Email = user.Email!,
@@ -62,6 +63,7 @@ namespace Smarthome.Application.Services.Identity
             var roles = await _userManager.GetRolesAsync(user);
             return new AuthResultDto
             {
+                Id = user.Id,
                 Token = GenerateToken(user, roles),
                 FullName = user.FullName,
                 Email = user.Email!,

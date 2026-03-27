@@ -1,5 +1,6 @@
 using Smarthome.Application.DTOs.Promotions;
 using Smarthome.Domain.Entities.Promotions;
+using Smarthome.Domain.Enums;
 using Smarthome.Domain.Interfaces;
 
 namespace Smarthome.Application.Services.Promotions
@@ -13,101 +14,78 @@ namespace Smarthome.Application.Services.Promotions
             _unitOfWork = unitOfWork;
         }
 
+        private static CouponDto ToDto(Coupon c) => new()
+        {
+            Id = c.Id,
+            Code = c.Code,
+            DiscountType = c.DiscountType.ToString(),
+            DiscountValue = c.DiscountValue,
+            MinOrderAmount = c.MinOrderAmount,
+            MaxDiscountAmount = c.MaxDiscountAmount,
+            ExpiryDate = c.ExpiryDate,
+            MaxUsage = c.MaxUsage,
+            UsedCount = c.UsedCount,
+            IsActive = c.IsActive,
+            Description = c.Description,
+            CreatedDate = c.CreatedDate
+        };
+
         public async Task<IEnumerable<CouponDto>> GetAllAsync()
         {
             var coupons = await _unitOfWork.Repository<Coupon>().GetAllAsync();
-            return coupons.Select(c => new CouponDto
-            {
-                Id = c.Id,
-                Code = c.Code,
-                DiscountValue = c.DiscountValue,
-                MaxUsage = c.MaxUsage,
-                UsedCount = c.UsedCount,
-                IsActive = c.IsActive,
-                CreatedDate = c.CreatedDate
-            }).OrderByDescending(c => c.CreatedDate);
+            return coupons.Select(ToDto).OrderByDescending(c => c.CreatedDate);
         }
 
         public async Task<IEnumerable<CouponDto>> GetActiveAsync()
         {
-            var coupons = await _unitOfWork.Repository<Coupon>().FindAsync(c => c.IsActive && c.UsedCount < c.MaxUsage);
-            return coupons.Select(c => new CouponDto
-            {
-                Id = c.Id,
-                Code = c.Code,
-                DiscountValue = c.DiscountValue,
-                MaxUsage = c.MaxUsage,
-                UsedCount = c.UsedCount,
-                IsActive = c.IsActive,
-                CreatedDate = c.CreatedDate
-            }).OrderByDescending(c => c.CreatedDate);
+            var now = DateTime.Now;
+            var coupons = await _unitOfWork.Repository<Coupon>().FindAsync(c =>
+                c.IsActive &&
+                c.UsedCount < c.MaxUsage &&
+                (!c.ExpiryDate.HasValue || c.ExpiryDate.Value >= now));
+            return coupons.Select(ToDto).OrderByDescending(c => c.CreatedDate);
         }
 
         public async Task<CouponDto?> GetByIdAsync(int id)
         {
             var coupon = await _unitOfWork.Repository<Coupon>().GetByIdAsync(id);
-            if (coupon == null) return null;
-
-            return new CouponDto
-            {
-                Id = coupon.Id,
-                Code = coupon.Code,
-                DiscountValue = coupon.DiscountValue,
-                MaxUsage = coupon.MaxUsage,
-                UsedCount = coupon.UsedCount,
-                IsActive = coupon.IsActive,
-                CreatedDate = coupon.CreatedDate
-            };
+            return coupon == null ? null : ToDto(coupon);
         }
 
         public async Task<CouponDto?> GetByCodeAsync(string code)
         {
             var coupons = await _unitOfWork.Repository<Coupon>().FindAsync(c => c.Code.ToLower() == code.ToLower());
             var coupon = coupons.FirstOrDefault();
-            if (coupon == null) return null;
-
-            return new CouponDto
-            {
-                Id = coupon.Id,
-                Code = coupon.Code,
-                DiscountValue = coupon.DiscountValue,
-                MaxUsage = coupon.MaxUsage,
-                UsedCount = coupon.UsedCount,
-                IsActive = coupon.IsActive,
-                CreatedDate = coupon.CreatedDate
-            };
+            return coupon == null ? null : ToDto(coupon);
         }
 
         public async Task<CouponDto> CreateAsync(CreateCouponDto dto)
         {
-            // Check if code already exists
             var existing = await GetByCodeAsync(dto.Code);
             if (existing != null)
-                throw new InvalidOperationException($"Coupon code '{dto.Code}' already exists");
+                throw new InvalidOperationException($"Mã coupon '{dto.Code}' đã tồn tại");
+
+            if (!Enum.TryParse<DiscountType>(dto.DiscountType, out var discountType))
+                discountType = DiscountType.FixedAmount;
 
             var coupon = new Coupon
             {
-                Code = dto.Code.ToUpper(),
+                Code = dto.Code.ToUpper().Trim(),
+                DiscountType = discountType,
                 DiscountValue = dto.DiscountValue,
+                MinOrderAmount = dto.MinOrderAmount,
+                MaxDiscountAmount = dto.MaxDiscountAmount,
+                ExpiryDate = dto.ExpiryDate,
                 MaxUsage = dto.MaxUsage,
                 UsedCount = 0,
                 IsActive = dto.IsActive,
+                Description = dto.Description,
                 CreatedDate = DateTime.Now
             };
 
             await _unitOfWork.Repository<Coupon>().AddAsync(coupon);
             await _unitOfWork.CompleteAsync();
-
-            return new CouponDto
-            {
-                Id = coupon.Id,
-                Code = coupon.Code,
-                DiscountValue = coupon.DiscountValue,
-                MaxUsage = coupon.MaxUsage,
-                UsedCount = coupon.UsedCount,
-                IsActive = coupon.IsActive,
-                CreatedDate = coupon.CreatedDate
-            };
+            return ToDto(coupon);
         }
 
         public async Task<bool> UpdateAsync(int id, UpdateCouponDto dto)
@@ -115,15 +93,22 @@ namespace Smarthome.Application.Services.Promotions
             var coupon = await _unitOfWork.Repository<Coupon>().GetByIdAsync(id);
             if (coupon == null) return false;
 
-            // Check if new code conflicts with another coupon
             var existing = await _unitOfWork.Repository<Coupon>().FindAsync(c => c.Code.ToLower() == dto.Code.ToLower() && c.Id != id);
             if (existing.Any())
-                throw new InvalidOperationException($"Coupon code '{dto.Code}' already exists");
+                throw new InvalidOperationException($"Mã coupon '{dto.Code}' đã tồn tại");
 
-            coupon.Code = dto.Code.ToUpper();
+            if (!Enum.TryParse<DiscountType>(dto.DiscountType, out var discountType))
+                discountType = DiscountType.FixedAmount;
+
+            coupon.Code = dto.Code.ToUpper().Trim();
+            coupon.DiscountType = discountType;
             coupon.DiscountValue = dto.DiscountValue;
+            coupon.MinOrderAmount = dto.MinOrderAmount;
+            coupon.MaxDiscountAmount = dto.MaxDiscountAmount;
+            coupon.ExpiryDate = dto.ExpiryDate;
             coupon.MaxUsage = dto.MaxUsage;
             coupon.IsActive = dto.IsActive;
+            coupon.Description = dto.Description;
             coupon.UpdatedDate = DateTime.Now;
 
             _unitOfWork.Repository<Coupon>().Update(coupon);
@@ -135,7 +120,6 @@ namespace Smarthome.Application.Services.Promotions
         {
             var coupon = await _unitOfWork.Repository<Coupon>().GetByIdAsync(id);
             if (coupon == null) return false;
-
             _unitOfWork.Repository<Coupon>().Delete(coupon);
             await _unitOfWork.CompleteAsync();
             return true;
@@ -147,45 +131,27 @@ namespace Smarthome.Application.Services.Promotions
             var coupon = coupons.FirstOrDefault();
 
             if (coupon == null)
-            {
-                return new CouponValidationResultDto
-                {
-                    IsValid = false,
-                    ErrorMessage = "Mã giảm giá không tồn tại"
-                };
-            }
-
+                return new CouponValidationResultDto { IsValid = false, ErrorMessage = "Mã giảm giá không tồn tại" };
             if (!coupon.IsActive)
-            {
-                return new CouponValidationResultDto
-                {
-                    IsValid = false,
-                    ErrorMessage = "Mã giảm giá đã bị vô hiệu hóa"
-                };
-            }
-
+                return new CouponValidationResultDto { IsValid = false, ErrorMessage = "Mã giảm giá đã bị vô hiệu hóa" };
             if (coupon.UsedCount >= coupon.MaxUsage)
-            {
-                return new CouponValidationResultDto
-                {
-                    IsValid = false,
-                    ErrorMessage = "Mã giảm giá đã hết lượt sử dụng"
-                };
-            }
+                return new CouponValidationResultDto { IsValid = false, ErrorMessage = "Mã giảm giá đã hết lượt sử dụng" };
+            if (coupon.ExpiryDate.HasValue && coupon.ExpiryDate.Value < DateTime.Now)
+                return new CouponValidationResultDto { IsValid = false, ErrorMessage = "Mã giảm giá đã hết hạn" };
+            if (orderTotal < coupon.MinOrderAmount)
+                return new CouponValidationResultDto { IsValid = false, ErrorMessage = $"Đơn hàng tối thiểu {coupon.MinOrderAmount:N0}₫ để dùng mã này" };
 
-            if (orderTotal <= 0)
-            {
-                return new CouponValidationResultDto
-                {
-                    IsValid = false,
-                    ErrorMessage = "Đơn hàng không hợp lệ"
-                };
-            }
+            decimal discountAmount = coupon.DiscountType == DiscountType.Percentage
+                ? orderTotal * coupon.DiscountValue / 100
+                : coupon.DiscountValue;
+
+            if (coupon.MaxDiscountAmount.HasValue && discountAmount > coupon.MaxDiscountAmount.Value)
+                discountAmount = coupon.MaxDiscountAmount.Value;
 
             return new CouponValidationResultDto
             {
                 IsValid = true,
-                DiscountValue = coupon.DiscountValue,
+                DiscountAmount = discountAmount,
                 Code = coupon.Code
             };
         }
@@ -194,14 +160,11 @@ namespace Smarthome.Application.Services.Promotions
         {
             var coupons = await _unitOfWork.Repository<Coupon>().FindAsync(c => c.Code.ToLower() == code.ToLower());
             var coupon = coupons.FirstOrDefault();
-            if (coupon == null) return false;
-
-            if (!coupon.IsActive || coupon.UsedCount >= coupon.MaxUsage)
-                return false;
+            if (coupon == null || !coupon.IsActive || coupon.UsedCount >= coupon.MaxUsage) return false;
+            if (coupon.ExpiryDate.HasValue && coupon.ExpiryDate.Value < DateTime.Now) return false;
 
             coupon.UsedCount++;
             coupon.UpdatedDate = DateTime.Now;
-
             _unitOfWork.Repository<Coupon>().Update(coupon);
             await _unitOfWork.CompleteAsync();
             return true;
