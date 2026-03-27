@@ -9,6 +9,7 @@ using Smarthome.Application.Services.Content;
 using Smarthome.Application.Services.Identity;
 using Smarthome.Application.Services.Sales;
 using Smarthome.Application.Services.Promotions;
+using Smarthome.Application.Services.Inventory;
 using Smarthome.Domain.Entities.Identity;
 using Smarthome.Domain.Interfaces;
 using Smarthome.Infrastucture.Data;
@@ -81,6 +82,7 @@ namespace Smarthome.API
             builder.Services.AddScoped<IWishlistService, WishlistService>();
             builder.Services.AddScoped<IBannerService, BannerService>();
             builder.Services.AddScoped<ICouponService, CouponService>();
+            builder.Services.AddScoped<IInventoryService, InventoryService>();
             var app = builder.Build();
 
             // Configure the HTTP request pipeline.

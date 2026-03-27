@@ -5,6 +5,7 @@ using Smarthome.Domain.Entities.Identity;
 using Smarthome.Domain.Entities.Content;
 using Smarthome.Domain.Entities.Sales;
 using Smarthome.Domain.Entities.Promotions;
+using Smarthome.Domain.Entities.Inventory;
 
 namespace Smarthome.Infrastucture.Data
 {
@@ -23,6 +24,12 @@ namespace Smarthome.Infrastucture.Data
         public DbSet<Coupon> Coupons { get; set; }
         public DbSet<Promotion> Promotions { get; set; }
         public DbSet<ProductPromotion> ProductPromotions { get; set; }
+
+        // Inventory
+        public DbSet<InventoryLog> InventoryLogs { get; set; }
+        public DbSet<StockEntry> StockEntries { get; set; }
+        public DbSet<StockEntryDetail> StockEntryDetails { get; set; }
+        public DbSet<Supplier> Suppliers { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
