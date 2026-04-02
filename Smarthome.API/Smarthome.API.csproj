@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <Folder Include="Controllers\Identity\" />
+    <Folder Include="Controllers\Installation\" />
     <Folder Include="Controllers\Inventory\" />
     <Folder Include="Controllers\Content\" />
     <Folder Include="Controllers\Promotions\" />

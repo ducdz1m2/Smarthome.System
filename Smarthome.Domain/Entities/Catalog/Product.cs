@@ -1,4 +1,5 @@
-﻿using Smarthome.Domain.Entities.Common;
+﻿using Smarthome.Domain.Entities.Catalog.Variants;
+using Smarthome.Domain.Entities.Common;
 using Smarthome.Domain.Entities.Inventory;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -12,6 +13,10 @@ public class Product : BaseEntity
     [Column(TypeName = "decimal(18,2)")]
     public decimal BasePrice { get; set; }
     public int StockQuantity { get; set; }
+    public int FrozenStockQuantity { get; set; }
+    public int WarrantyMonths { get; set; } = 12;
+    public bool IsActive { get; set; } = true;
+    public bool RequiresInstallation { get; set; } = false;
 
     public int CategoryId { get; set; }
     public virtual Category Category { get; set; } = null!;
@@ -25,5 +30,9 @@ public class Product : BaseEntity
     public virtual ICollection<ProductImage> Images { get; set; } = new List<ProductImage>();
     public virtual ICollection<ProductAttributeValue> AttributeValues { get; set; } = new List<ProductAttributeValue>();
     public virtual ICollection<ProductComment> Comments { get; set; } = new List<ProductComment>();
+    
+    // Product Variants
+    public virtual ICollection<ProductVariant> Variants { get; set; } = new List<ProductVariant>();
+    public bool HasVariants { get; set; } = false;
 }
 

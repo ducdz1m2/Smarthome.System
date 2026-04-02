@@ -1,0 +1,123 @@
+### Technician Review API Test Script
+### Run this with REST Client extension in VS Code or similar HTTP client
+### Replace {{baseUrl}} with your API URL (e.g., https://localhost:7101 or http://localhost:5000)
+### Replace {{token}} with a valid customer JWT token
+
+@baseUrl = https://localhost:7101
+@token = your_customer_jwt_token_here
+
+### ============================================
+### 1. Get Order Detail (to check if has installation)
+### ============================================
+GET {{baseUrl}}/api/orders/1
+Authorization: Bearer {{token}}
+
+### Expected Response:
+### {
+###   "id": 1,
+###   "orderNumber": "DH202603...",
+###   "status": "Delivered",
+###   "installation": {
+###     "bookingId": 5,
+###     "technicianId": 2,
+###     "technicianName": "Nguyễn Văn A",
+###     "status": "Completed",
+###     "isReviewed": false
+###   }
+### }
+
+### ============================================
+### 2. Create Technician Review by Order ID (Customer Only)
+### ============================================
+POST {{baseUrl}}/api/technician-reviews/by-order
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "orderId": 1,
+  "rating": 5,
+  "comment": "Kỹ thuật viên rất chuyên nghiệp, lắp đặt nhanh và gọn gàng!",
+  "punctualityRating": 5,
+  "skillRating": 5,
+  "attitudeRating": 5,
+  "cleanlinessRating": 5
+}
+
+### Expected Success Response (200 OK):
+### {
+###   "message": "Đánh giá kỹ thuật viên đã được gửi",
+###   "reviewId": 10
+### }
+
+### Expected Error Cases:
+### 400 Bad Request - Order not completed installation:
+### { "message": "Không thể đánh giá - đơn hàng chưa hoàn thành lắp đặt" }
+
+### 400 Bad Request - Already reviewed:
+### { "message": "Bạn đã đánh giá kỹ thuật viên cho đơn hàng này rồi" }
+
+### 400 Bad Request - No technician assigned:
+### { "message": "Đơn hàng chưa được phân công kỹ thuật viên" }
+
+### 400 Bad Request - No installation booking:
+### { "message": "Không tìm thấy lịch lắp đặt cho đơn hàng này" }
+
+### ============================================
+### 3. Get Technician Reviews (Public - No Auth Required)
+### ============================================
+GET {{baseUrl}}/api/technician-reviews?technicianId=2&page=1&pageSize=10
+
+### Expected Response:
+### {
+###   "items": [
+###     {
+###       "id": 10,
+###       "rating": 5,
+###       "comment": "Kỹ thuật viên rất chuyên nghiệp...",
+###       "customerName": "Khách hàng A",
+###       "technicianName": "Nguyễn Văn A",
+###       "orderNumber": "DH202603..."
+###     }
+###   ],
+###   "total": 1,
+###   "page": 1,
+###   "pageSize": 10
+### }
+
+### ============================================
+### 4. Get Technician Rating Stats (Public)
+### ============================================
+GET {{baseUrl}}/api/technician-reviews/stats/2
+
+### Expected Response:
+### {
+###   "totalReviews": 5,
+###   "averageRating": 4.8,
+###   "punctualityAvg": 4.9,
+###   "skillAvg": 4.7,
+###   "attitudeAvg": 4.8,
+###   "cleanlinessAvg": 4.9,
+###   "breakdown": {
+###     "5": 4,
+###     "4": 1
+###   }
+### }
+
+### ============================================
+### 5. Verify Order Shows isReviewed=true After Review
+### ============================================
+GET {{baseUrl}}/api/orders/1
+Authorization: Bearer {{token}}
+
+### Expected Response:
+### {
+###   ...
+###   "installation": {
+###     ...
+###     "isReviewed": true
+###   }
+### }
+
+### ============================================
+### END OF TEST SCRIPT
+### ============================================

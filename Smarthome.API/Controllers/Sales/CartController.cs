@@ -33,8 +33,15 @@ namespace Smarthome.API.Controllers.Sales
         [HttpPost]
         public async Task<IActionResult> AddToCart([FromBody] AddToCartDto dto)
         {
-            var item = await _cartService.AddToCartAsync(GetUserId(), dto);
-            return Ok(item);
+            try
+            {
+                var item = await _cartService.AddToCartAsync(GetUserId(), dto);
+                return Ok(item);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
         }
 
         // PUT /api/cart/{id}
@@ -45,6 +52,10 @@ namespace Smarthome.API.Controllers.Sales
             {
                 var item = await _cartService.UpdateCartItemAsync(GetUserId(), id, dto);
                 return Ok(item);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
             }
             catch (Exception ex)
             {

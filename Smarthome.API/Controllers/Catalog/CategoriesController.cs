@@ -5,14 +5,9 @@ namespace Smarthome.API.Controllers.Catalog
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class CategoriesController : ControllerBase
+    public class CategoriesController(IProductService productService) : ControllerBase
     {
-        private readonly IProductService _productService;
-
-        public CategoriesController(IProductService productService)
-        {
-            _productService = productService;
-        }
+        private readonly IProductService _productService = productService;
 
         // GET /api/categories
         [HttpGet]

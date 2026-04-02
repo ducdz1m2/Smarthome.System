@@ -25,6 +25,26 @@ namespace Smarthome.API.Controllers.Catalog
             return Ok(result);
         }
 
+        // GET /api/products/admin/all - Admin: lấy tất cả kể cả inactive
+        [HttpGet("admin/all")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> GetAllProductsAdmin([FromQuery] ProductSpecParams @params)
+        {
+            var result = await _productService.GetAllProductsAdminAsync(@params);
+            return Ok(result);
+        }
+
+        // GET /api/products/{id}/related
+        [HttpGet("{id}/related")]
+        public async Task<IActionResult> GetRelatedProducts(int id, [FromQuery] int count = 4)
+        {
+            var product = await _productService.GetProductByIdAsync(id);
+            if (product == null) return NotFound(new { Message = $"Không tìm thấy sản phẩm #{id}" });
+            
+            var related = await _productService.GetRelatedProductsAsync(id, product.CategoryId, count);
+            return Ok(related);
+        }
+
         // GET /api/products/{id}
         [HttpGet("{id}")]
         public async Task<IActionResult> GetProductById(int id)
@@ -121,7 +141,17 @@ namespace Smarthome.API.Controllers.Catalog
         {
             var result = await _productService.DeleteProductAsync(id);
             if (!result) return NotFound(new { Message = $"Không tìm thấy sản phẩm #{id}" });
-            return Ok(new { Message = "Xóa sản phẩm thành công" });
+            return Ok(new { Message = "Đã vô hiệu hóa sản phẩm thành công" });
+        }
+
+        // PUT /api/products/{id}/activate
+        [HttpPut("{id}/activate")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ActivateProduct(int id)
+        {
+            var result = await _productService.ActivateProductAsync(id);
+            if (!result) return NotFound(new { Message = $"Không tìm thấy sản phẩm #{id}" });
+            return Ok(new { Message = "Đã kích hoạt lại sản phẩm thành công" });
         }
 
         // GET /api/products/categories
@@ -138,6 +168,22 @@ namespace Smarthome.API.Controllers.Catalog
         {
             var brands = await _productService.GetBrandsAsync();
             return Ok(brands);
+        }
+
+        // GET /api/products/recent-reviews
+        [HttpGet("recent-reviews")]
+        public async Task<IActionResult> GetRecentReviews([FromQuery] int count = 6)
+        {
+            var reviews = await _productService.GetRecentReviewsAsync(count);
+            return Ok(reviews);
+        }
+
+        // GET /api/products/attributes - Get all product attributes
+        [HttpGet("attributes")]
+        public async Task<IActionResult> GetProductAttributes()
+        {
+            var attributes = await _productService.GetProductAttributesAsync();
+            return Ok(attributes);
         }
     }
 }

@@ -19,6 +19,12 @@ namespace Smarthome.Domain.Entities.Sales
 
         public int UserId { get; set; }
 
+        // Cancel/Return tracking
+        public string? CancelReason { get; set; }
+        public string? ReturnRequestReason { get; set; }
+        public ReturnRequestStatus? ReturnRequestStatus { get; set; }
+        public DateTime? ReturnRequestDate { get; set; }
+
         public virtual ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
         public virtual ICollection<OrderStatusHistory> StatusHistories { get; set; } = new List<OrderStatusHistory>();
 

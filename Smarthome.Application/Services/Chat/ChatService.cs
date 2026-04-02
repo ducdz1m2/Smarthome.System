@@ -31,6 +31,29 @@ namespace Smarthome.Application.Services.Chat
             return ToDto(msg);
         }
 
+        public async Task<ChatMessageDto> SaveMessageWithFileAsync(string sessionId, int? userId, string senderName, string content, bool isFromAdmin, string fileUrl, string fileName, string fileType, long fileSize, int messageType)
+        {
+            var msg = new ChatMessage
+            {
+                SessionId = sessionId,
+                UserId = userId,
+                SenderName = senderName,
+                Content = content,
+                IsFromAdmin = isFromAdmin,
+                IsRead = false,
+                CreatedDate = DateTime.Now,
+                FileUrl = fileUrl,
+                FileName = fileName,
+                FileType = fileType,
+                FileSize = fileSize,
+                MessageType = (MessageType)messageType
+            };
+            await _unitOfWork.Repository<ChatMessage>().AddAsync(msg);
+            await _unitOfWork.CompleteAsync();
+
+            return ToDto(msg);
+        }
+
         public async Task<IEnumerable<ChatMessageDto>> GetSessionMessagesAsync(string sessionId)
         {
             var msgs = await _unitOfWork.Repository<ChatMessage>().FindAsync(m => m.SessionId == sessionId);
@@ -88,6 +111,12 @@ namespace Smarthome.Application.Services.Chat
             await _unitOfWork.CompleteAsync();
         }
 
+        public async Task<int?> GetSessionUserIdAsync(string sessionId)
+        {
+            var msgs = await _unitOfWork.Repository<ChatMessage>().FindAsync(m => m.SessionId == sessionId && m.UserId.HasValue);
+            return msgs.FirstOrDefault()?.UserId;
+        }
+
         private static ChatMessageDto ToDto(ChatMessage m) => new()
         {
             Id = m.Id,
@@ -97,7 +126,12 @@ namespace Smarthome.Application.Services.Chat
             Content = m.Content,
             IsFromAdmin = m.IsFromAdmin,
             IsRead = m.IsRead,
-            CreatedDate = m.CreatedDate
+            CreatedDate = m.CreatedDate,
+            FileUrl = m.FileUrl,
+            FileName = m.FileName,
+            FileType = m.FileType,
+            FileSize = m.FileSize,
+            MessageType = (int)m.MessageType
         };
     }
 }

@@ -1,9 +1,4 @@
-namespace Smarthome.Application.DTOs.Catalog
-{
-    public class CategoryDto
-    {
-        public int Id { get; set; }
-        public string Name { get; set; } = string.Empty;
-        public string? Description { get; set; }
-    }
-}
+// CategoryDto has been moved to Smarthome.Application.DTOs.Catalog.Products folder
+// Please use: using Smarthome.Application.DTOs.Catalog;
+// Located at: DTOs/Catalog/Products/CategoryDto.cs
+

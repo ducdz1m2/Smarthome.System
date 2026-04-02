@@ -9,6 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Smarthome.Domain\Smarthome.Domain.csproj" />
     <ProjectReference Include="..\Smarthome.Infrastucture\Smarthome.Infrastucture.csproj" />
+    <PackageReference Include="EPPlus" Version="7.6.1" />
   </ItemGroup>
 
 </Project>

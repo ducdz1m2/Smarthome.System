@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using Smarthome.Application.DTOs.Identity;
 using Smarthome.Application.Services.Identity;
 using Smarthome.Domain.Entities.Identity;
@@ -11,12 +12,17 @@ namespace Smarthome.API.Controllers.Identity
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;
+        private readonly IEmailService _emailService;
         private readonly UserManager<AppUser> _userManager;
+        private readonly IConfiguration _config;
 
-        public AuthController(IAuthService authService, UserManager<AppUser> userManager)
+        public AuthController(IAuthService authService, IEmailService emailService,
+            UserManager<AppUser> userManager, IConfiguration config)
         {
             _authService = authService;
+            _emailService = emailService;
             _userManager = userManager;
+            _config = config;
         }
 
         // POST /api/auth/register
@@ -49,7 +55,7 @@ namespace Smarthome.API.Controllers.Identity
             }
         }
 
-        // POST /api/auth/seed-admin - Tạo tài khoản admin mặc định
+        // POST /api/auth/seed-admin
         [HttpPost("seed-admin")]
         public async Task<IActionResult> SeedAdmin()
         {
@@ -89,6 +95,50 @@ namespace Smarthome.API.Controllers.Identity
             {
                 return BadRequest(new { Message = ex.Message });
             }
+        }
+
+        // POST /api/auth/forgot-password
+        [HttpPost("forgot-password")]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
+        {
+            var user = await _userManager.FindByEmailAsync(dto.Email);
+            // Luôn trả OK để tránh lộ thông tin email tồn tại hay không
+            if (user == null)
+                return Ok(new { message = "Nếu email tồn tại, chúng tôi đã gửi link đặt lại mật khẩu." });
+
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var encodedToken = Uri.EscapeDataString(token);
+            var frontendUrl = _config["Email:FrontendUrl"] ?? "http://localhost:4200";
+            var resetLink = $"{frontendUrl}/reset-password?email={Uri.EscapeDataString(user.Email!)}&token={encodedToken}";
+
+            try
+            {
+                await _emailService.SendPasswordResetEmailAsync(user.Email!, user.FullName, resetLink);
+            }
+            catch
+            {
+                return StatusCode(500, new { message = "Không thể gửi email. Vui lòng thử lại sau." });
+            }
+
+            return Ok(new { message = "Nếu email tồn tại, chúng tôi đã gửi link đặt lại mật khẩu." });
+        }
+
+        // POST /api/auth/reset-password
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
+        {
+            var user = await _userManager.FindByEmailAsync(dto.Email);
+            if (user == null)
+                return BadRequest(new { message = "Yêu cầu không hợp lệ." });
+
+            var result = await _userManager.ResetPasswordAsync(user, dto.Token, dto.NewPassword);
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                return BadRequest(new { message = $"Đặt lại mật khẩu thất bại: {errors}" });
+            }
+
+            return Ok(new { message = "Mật khẩu đã được đặt lại thành công." });
         }
     }
 }

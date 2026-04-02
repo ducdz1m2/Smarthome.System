@@ -17,8 +17,9 @@ namespace Smarthome.Application.DTOs.Inventory
         public int Id { get; set; }
         public DateTime EntryDate { get; set; }
         public string Note { get; set; } = string.Empty;
-        public int SupplierId { get; set; }
+        public int? SupplierId { get; set; }
         public string SupplierName { get; set; } = string.Empty;
+        public bool IsActive { get; set; }
         public List<StockEntryDetailDto> Details { get; set; } = new();
     }
 
@@ -61,22 +62,6 @@ namespace Smarthome.Application.DTOs.Inventory
         public string ImageUrl { get; set; } = string.Empty;
     }
 
-    public class SupplierDto
-    {
-        public int Id { get; set; }
-        public string Name { get; set; } = string.Empty;
-        public string? Phone { get; set; }
-        public string? Email { get; set; }
-        public string? Address { get; set; }
-    }
-
-    public class CreateSupplierDto
-    {
-        public string Name { get; set; } = string.Empty;
-        public string? Phone { get; set; }
-        public string? Email { get; set; }
-        public string? Address { get; set; }
-    }
 
     public class DamagedInventoryDto
     {

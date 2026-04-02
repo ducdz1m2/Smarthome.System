@@ -8,6 +8,7 @@ namespace Smarthome.Domain.Specifications
             : base(c => c.UserId == userId)
         {
             AddInclude(c => c.Product);
+            AddInclude(c => c.ProductVariant);
         }
     }
 

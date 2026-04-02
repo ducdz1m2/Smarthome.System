@@ -12,6 +12,9 @@ namespace Smarthome.Domain.Specifications
         // Danh sách các bảng cần Include - khởi tạo sẵn nên không cần null
         List<Expression<Func<T, object>>> Includes { get; }
 
+        // Danh sách các include dạng string để hỗ trợ nested include
+        List<string> IncludeStrings { get; }
+
         // Sắp xếp xuôi - có thể null
         Expression<Func<T, object>>? OrderBy { get; }
 

@@ -9,10 +9,12 @@ namespace Smarthome.API.Controllers.Chat
     public class ChatController : ControllerBase
     {
         private readonly IChatService _chatService;
+        private readonly IFileUploadService _fileUploadService;
 
-        public ChatController(IChatService chatService)
+        public ChatController(IChatService chatService, IFileUploadService fileUploadService)
         {
             _chatService = chatService;
+            _fileUploadService = fileUploadService;
         }
 
         // GET /api/chat/sessions - Admin xem tất cả sessions
@@ -39,6 +41,35 @@ namespace Smarthome.API.Controllers.Chat
         {
             await _chatService.MarkSessionAsReadAsync(sessionId);
             return Ok();
+        }
+
+        // POST /api/chat/upload - Upload file đính kèm
+        [HttpPost("upload")]
+        public async Task<IActionResult> UploadFile(IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+                return BadRequest("No file uploaded");
+
+            try
+            {
+                var result = await _fileUploadService.UploadFileAsync(file, "chat");
+                return Ok(new
+                {
+                    fileUrl = result.FileUrl,
+                    fileName = result.FileName,
+                    fileType = result.FileType,
+                    fileSize = result.FileSize,
+                    isImage = result.IsImage
+                });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Upload failed: {ex.Message}");
+            }
         }
     }
 }

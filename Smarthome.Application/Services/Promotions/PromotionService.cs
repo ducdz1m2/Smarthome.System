@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Smarthome.Application.DTOs.Promotions;
+using Smarthome.Application.Services.Notification;
 using Smarthome.Domain.Entities.Catalog;
 using Smarthome.Domain.Entities.Promotions;
 using Smarthome.Domain.Interfaces;
@@ -10,11 +11,13 @@ namespace Smarthome.Application.Services.Promotions
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IConfiguration _config;
+        private readonly INotificationService _notificationService;
 
-        public PromotionService(IUnitOfWork unitOfWork, IConfiguration config)
+        public PromotionService(IUnitOfWork unitOfWork, IConfiguration config, INotificationService notificationService)
         {
             _unitOfWork = unitOfWork;
             _config = config;
+            _notificationService = notificationService;
         }
 
         private string BuildImageUrl(string? fileName)
@@ -104,6 +107,9 @@ namespace Smarthome.Application.Services.Promotions
                 await _unitOfWork.Repository<ProductPromotion>().AddAsync(pp);
             }
             await _unitOfWork.CompleteAsync();
+
+            // Broadcast promotion mới cho tất cả user
+            await _notificationService.NotifyNewPromotionAsync(dto.Name, dto.DiscountPercent);
 
             return (await GetByIdAsync(promotion.Id))!;
         }

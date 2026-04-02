@@ -72,22 +72,6 @@ namespace Smarthome.API.Controllers.Inventory
             }
         }
 
-        // GET /api/inventory/suppliers
-        [HttpGet("suppliers")]
-        public async Task<IActionResult> GetSuppliers()
-        {
-            var suppliers = await _inventoryService.GetSuppliersAsync();
-            return Ok(suppliers);
-        }
-
-        // POST /api/inventory/suppliers
-        [HttpPost("suppliers")]
-        public async Task<IActionResult> CreateSupplier([FromBody] CreateSupplierDto dto)
-        {
-            var supplier = await _inventoryService.CreateSupplierAsync(dto);
-            return Ok(supplier);
-        }
-
         // POST /api/inventory/damaged
         [HttpPost("damaged")]
         public async Task<IActionResult> ReportDamaged([FromBody] DamagedInventoryDto dto)
@@ -96,7 +80,7 @@ namespace Smarthome.API.Controllers.Inventory
             {
                 var result = await _inventoryService.ReportDamagedInventoryAsync(dto);
                 if (!result) return NotFound(new { Message = $"Không tìm thấy sản phẩm #{dto.ProductId}" });
-                return Ok(new { Message = "Báo cáo hàng hư hỏng thành công" });
+                return Ok(new { Message = "Báo cáo hư hỏng thành công" });
             }
             catch (InvalidOperationException ex)
             {

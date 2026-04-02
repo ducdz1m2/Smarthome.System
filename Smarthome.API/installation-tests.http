@@ -1,0 +1,157 @@
+### Installation API Tests
+### Requires: Token from login (set in environment)
+### Base URL: http://localhost:5000/api
+
+@baseUrl = http://localhost:5000/api
+@token = eyJhbGciOiJ... # Replace with actual JWT token
+
+### ============ SLOTS APIs ============
+
+### Get Available Slots
+GET {{baseUrl}}/installation/slots/available?district=Quận%201&fromDate=2026-03-30&daysAhead=7
+Content-Type: application/json
+
+### Get Slot By Id
+GET {{baseUrl}}/installation/slots/1
+Authorization: Bearer {{token}}
+
+### Create Slot (Admin only)
+POST {{baseUrl}}/installation/slots
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "date": "2026-03-31T00:00:00",
+  "timeRange": "09:00-11:00",
+  "technicianId": 1,
+  "maxBookings": 3,
+  "baseFee": 100000
+}
+
+### Delete Slot (Admin only)
+DELETE {{baseUrl}}/installation/slots/1
+Authorization: Bearer {{token}}
+
+### ============ BOOKING APIs ============
+
+### Calculate Fee
+POST {{baseUrl}}/installation/calculate-fee
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "orderId": 1,
+  "slotId": 1
+}
+
+### Create Booking
+POST {{baseUrl}}/installation/bookings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "orderId": 1,
+  "slotId": 1,
+  "customerNote": "Nhà có chó, gọi trước 30 phút"
+}
+
+### Get Booking By Id
+GET {{baseUrl}}/installation/bookings/1
+Authorization: Bearer {{token}}
+
+### Get Bookings By Order
+GET {{baseUrl}}/installation/bookings/by-order/1
+Authorization: Bearer {{token}}
+
+### Cancel Booking
+POST {{baseUrl}}/installation/bookings/1/cancel
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "reason": "Khách hủy lịch"
+}
+
+### Reschedule Booking
+POST {{baseUrl}}/installation/bookings/1/reschedule
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "newSlotId": 2,
+  "reason": "Kỹ thuật viên bận"
+}
+
+### ============ TECHNICIAN APIs ============
+
+### Get Technician Profile
+GET {{baseUrl}}/installation/tech/profile
+Authorization: Bearer {{token}}
+
+### Get My Bookings (Technician)
+GET {{baseUrl}}/installation/tech/my-bookings?date=2026-03-30
+Authorization: Bearer {{token}}
+
+### Check In
+POST {{baseUrl}}/installation/tech/checkin/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "latitude": 10.7769,
+  "longitude": 106.7009
+}
+
+### Start Job
+POST {{baseUrl}}/installation/tech/start/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+### Complete Job
+POST {{baseUrl}}/installation/tech/complete/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "technicianNote": "Đã lắp đặt xong, test OK",
+  "photoUrls": ["https://example.com/photo1.jpg", "https://example.com/photo2.jpg"]
+}
+
+### ============ ADMIN APIs ============
+
+### Get All Bookings
+GET {{baseUrl}}/installation/bookings?from=2026-03-30&to=2026-04-30&status=Scheduled
+Authorization: Bearer {{token}}
+
+### Get Available Technicians
+GET {{baseUrl}}/installation/technicians?district=Quận%201
+Authorization: Bearer {{token}}
+
+### Create Technician (Admin)
+POST {{baseUrl}}/installation/technicians
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "userId": 2,
+  "districts": ["Quận 1", "Quận 3", "Quận 5"],
+  "phoneNumber": "0901234567"
+}
+
+### Assign Technician to Booking
+POST {{baseUrl}}/installation/bookings/1/assign
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "technicianId": 1
+}
+
+### ============ SIGNALR ============
+
+### WebSocket Connection
+### wss://localhost:5001/hubs/installation?access_token={{token}}
+### OR
+### ws://localhost:5000/hubs/installation?access_token={{token}}

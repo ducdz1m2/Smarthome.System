@@ -31,6 +31,9 @@ namespace Smarthome.Infrastucture.Repositories
             // Kỹ thuật Aggregate giúp nối chuỗi các lệnh .Include() lại với nhau
             query = spec.Includes.Aggregate(query, (current, include) => current.Include(include));
 
+            // 5. Xử lý string includes cho nested navigation properties
+            query = spec.IncludeStrings.Aggregate(query, (current, include) => current.Include(include));
+
             return query;
         }
     }

@@ -76,6 +76,7 @@ namespace Smarthome.Application.Services.Inventory
                     Note = entry.Note,
                     SupplierId = entry.SupplierId,
                     SupplierName = entry.Supplier?.Name ?? "",
+                    IsActive = entry.IsActive,
                     Details = detailDtos
                 });
             }
@@ -96,6 +97,11 @@ namespace Smarthome.Application.Services.Inventory
             };
 
             await _unitOfWork.Repository<StockEntry>().AddAsync(entry);
+            await _unitOfWork.CompleteAsync(); // Lưu để có entry.Id
+            
+            // Refresh entry để lấy ID từ DB
+            var savedEntry = await _unitOfWork.Repository<StockEntry>().GetByIdAsync(entry.Id);
+            var entryId = savedEntry?.Id ?? entry.Id;
 
             foreach (var detail in dto.Details)
             {
@@ -123,7 +129,7 @@ namespace Smarthome.Application.Services.Inventory
                     ProductId = detail.ProductId,
                     ChangeQuantity = detail.Quantity,
                     Reason = InventoryChangeReason.Import,
-                    Note = $"Nhập kho từ phiếu #{entry.Id}. Ghi chú: {dto.Note}"
+                    Note = $"Nhập kho từ phiếu #{entryId}. Ghi chú: {dto.Note}"
                 };
                 await _unitOfWork.Repository<InventoryLog>().AddAsync(log);
             }
@@ -198,7 +204,8 @@ namespace Smarthome.Application.Services.Inventory
                 Name = s.Name,
                 Phone = s.Phone,
                 Email = s.Email,
-                Address = s.Address
+                Address = s.Address,
+                IsActive = s.IsActive
             });
         }
 

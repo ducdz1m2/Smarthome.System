@@ -64,9 +64,60 @@ namespace Smarthome.API.Controllers.Sales
         {
             try
             {
-                var result = await _orderService.UpdateOrderStatusAsync(id, dto.Status);
+                var result = await _orderService.UpdateOrderStatusAsync(id, dto.Status, dto.Note);
                 if (!result) return NotFound(new { Message = $"Không tìm thấy đơn hàng #{id}" });
                 return Ok(new { Message = "Cập nhật trạng thái thành công" });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+        }
+
+        // POST /api/orders/{id}/cancel - User cancels order with reason
+        [HttpPost("{id}/cancel")]
+        public async Task<IActionResult> CancelOrder(int id, [FromBody] CancelOrderDto dto)
+        {
+            try
+            {
+                var result = await _orderService.CancelOrderAsync(id, GetUserId(), dto.Reason);
+                if (!result) return NotFound(new { Message = "Không tìm thấy đơn hàng" });
+                return Ok(new { Message = "Đã hủy đơn hàng thành công" });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+        }
+
+        // POST /api/orders/{id}/return-request - User requests return
+        [HttpPost("{id}/return-request")]
+        public async Task<IActionResult> RequestReturn(int id, [FromBody] ReturnRequestDto dto)
+        {
+            try
+            {
+                var result = await _orderService.RequestReturnAsync(id, GetUserId(), dto.Reason);
+                if (!result) return NotFound(new { Message = "Không tìm thấy đơn hàng" });
+                return Ok(new { Message = "Đã gửi yêu cầu trả hàng. Vui lòng chờ admin duyệt." });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+        }
+
+        // POST /api/orders/{id}/process-return - Admin approves/rejects return request
+        [HttpPost("{id}/process-return")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ProcessReturnRequest(int id, [FromBody] ProcessReturnRequestDto dto)
+        {
+            try
+            {
+                var result = await _orderService.ProcessReturnRequestAsync(id, dto.Approve, dto.AdminNote);
+                if (!result) return NotFound(new { Message = "Không tìm thấy đơn hàng hoặc không có yêu cầu trả hàng đang chờ" });
+                
+                var message = dto.Approve ? "Đã duyệt yêu cầu trả hàng" : "Đã từ chối yêu cầu trả hàng";
+                return Ok(new { Message = message });
             }
             catch (Exception ex)
             {

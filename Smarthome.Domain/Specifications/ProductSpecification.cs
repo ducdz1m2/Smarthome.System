@@ -7,6 +7,7 @@ namespace Smarthome.Domain.Specifications
         // Constructor này sẽ nhận tham số từ Controller truyền xuống
         public ProductWithTypesAndBrandsSpecification(ProductSpecParams @params)
             : base(p =>
+                p.IsActive &&
                 (string.IsNullOrEmpty(@params.Search) || p.Name.ToLower().Contains(@params.Search.ToLower())) &&
                 (!@params.BrandId.HasValue || p.BrandId == @params.BrandId) &&
                 (!@params.CategoryId.HasValue || p.CategoryId == @params.CategoryId)

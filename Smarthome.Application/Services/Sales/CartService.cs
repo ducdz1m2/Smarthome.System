@@ -32,13 +32,25 @@ namespace Smarthome.Application.Services.Sales
 
         public async Task<CartItemDto> AddToCartAsync(int userId, AddToCartDto dto)
         {
+            // Kiểm tra sản phẩm tồn tại và còn hàng
+            var product = await _unitOfWork.Repository<Domain.Entities.Catalog.Product>().GetByIdAsync(dto.ProductId)
+                ?? throw new InvalidOperationException("Sản phẩm không tồn tại.");
+
+            if (product.StockQuantity <= 0)
+                throw new InvalidOperationException($"Sản phẩm \"{product.Name}\" đã hết hàng.");
+
             // Nếu sản phẩm đã có trong giỏ thì tăng số lượng
             var existSpec = new CartItemByUserAndProductSpecification(userId, dto.ProductId);
             var existing = await _unitOfWork.Repository<CartItem>().FirstOrDefaultAsync(existSpec);
 
+            var newQty = (existing?.Quantity ?? 0) + dto.Quantity;
+            if (newQty > product.StockQuantity)
+                throw new InvalidOperationException($"Sản phẩm \"{product.Name}\" chỉ còn {product.StockQuantity} sản phẩm trong kho.");
+
             if (existing != null)
             {
-                existing.Quantity += dto.Quantity;
+                existing.Quantity = newQty;
+                existing.ProductVariantId = dto.ProductVariantId;
                 _unitOfWork.Repository<CartItem>().Update(existing);
             }
             else
@@ -47,6 +59,7 @@ namespace Smarthome.Application.Services.Sales
                 {
                     UserId = userId,
                     ProductId = dto.ProductId,
+                    ProductVariantId = dto.ProductVariantId,
                     Quantity = dto.Quantity
                 };
                 await _unitOfWork.Repository<CartItem>().AddAsync(existing);
@@ -57,7 +70,9 @@ namespace Smarthome.Application.Services.Sales
             // Load lại với Product để map DTO
             var spec = new CartByUserSpecification(userId);
             var items = await _unitOfWork.Repository<CartItem>().ListAsync(spec);
-            var item = items.First(i => i.ProductId == dto.ProductId);
+            var item = items.FirstOrDefault(i => i.ProductId == dto.ProductId && i.ProductVariantId == dto.ProductVariantId)
+                ?? items.FirstOrDefault(i => i.ProductId == dto.ProductId)
+                ?? existing;
             return MapToDto(item);
         }
 
@@ -69,7 +84,14 @@ namespace Smarthome.Application.Services.Sales
             if (item.UserId != userId)
                 throw new UnauthorizedAccessException();
 
+            // Kiểm tra tồn kho khi tăng số lượng
+            var product = await _unitOfWork.Repository<Domain.Entities.Catalog.Product>().GetByIdAsync(item.ProductId);
+            if (product != null && dto.Quantity > product.StockQuantity)
+                throw new InvalidOperationException($"Sản phẩm \"{product.Name}\" chỉ còn {product.StockQuantity} sản phẩm trong kho.");
+
             item.Quantity = dto.Quantity;
+            if (dto.ProductVariantId.HasValue)
+                item.ProductVariantId = dto.ProductVariantId;
             _unitOfWork.Repository<CartItem>().Update(item);
             await _unitOfWork.CompleteAsync();
 
@@ -105,11 +127,15 @@ namespace Smarthome.Application.Services.Sales
         {
             Id = item.Id,
             ProductId = item.ProductId,
+            ProductVariantId = item.ProductVariantId,
             ProductName = item.Product?.Name ?? "",
-            UnitPrice = item.Product?.BasePrice ?? 0,
-            ImageUrl = BuildImageUrl(item.Product?.Images?.FirstOrDefault(i => i.IsDefault)?.ImageUrl
+            VariantName = item.ProductVariant?.VariantName,
+            UnitPrice = item.ProductVariant?.Price ?? item.Product?.BasePrice ?? 0,
+            ImageUrl = BuildImageUrl(item.ProductVariant?.ImageUrl
+                       ?? item.Product?.Images?.FirstOrDefault(i => i.IsDefault)?.ImageUrl
                        ?? item.Product?.Images?.FirstOrDefault()?.ImageUrl),
-            Quantity = item.Quantity
+            Quantity = item.Quantity,
+            StockQuantity = item.ProductVariant?.StockQuantity ?? item.Product?.StockQuantity ?? 0
         };
     }
 }

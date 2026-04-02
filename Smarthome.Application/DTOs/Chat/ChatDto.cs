@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http;
+
 namespace Smarthome.Application.DTOs.Chat
 {
     public class ChatMessageDto
@@ -10,6 +12,13 @@ namespace Smarthome.Application.DTOs.Chat
         public bool IsFromAdmin { get; set; }
         public bool IsRead { get; set; }
         public DateTime CreatedDate { get; set; }
+
+        // File attachment fields
+        public string? FileUrl { get; set; }
+        public string? FileName { get; set; }
+        public string? FileType { get; set; }
+        public long? FileSize { get; set; }
+        public int MessageType { get; set; }
     }
 
     public class ChatSessionDto
@@ -26,6 +35,21 @@ namespace Smarthome.Application.DTOs.Chat
     {
         public string SessionId { get; set; } = string.Empty;
         public string Content { get; set; } = string.Empty;
+        public int MessageType { get; set; } = 0;
+        public string? FileUrl { get; set; }
+        public string? FileName { get; set; }
+        public string? FileType { get; set; }
+        public long? FileSize { get; set; }
+    }
+
+    public class SendFileMessageDto
+    {
+        public string SessionId { get; set; } = string.Empty;
+        public string SenderName { get; set; } = string.Empty;
+        public int? UserId { get; set; }
+        public string Content { get; set; } = string.Empty;
+        public int MessageType { get; set; } = 0;
+        public IFormFile? File { get; set; }
     }
 
     public class PagedMessagesDto

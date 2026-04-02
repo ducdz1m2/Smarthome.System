@@ -11,6 +11,7 @@ namespace Smarthome.Domain.Specifications
             AddInclude(p => p.Brand);
             AddInclude(p => p.Images);
             AddInclude(p => p.AttributeValues);
+            AddInclude("AttributeValues.Attribute");
             AddInclude(p => p.Comments);
         }
     }
